@@ -31,7 +31,7 @@ func TestServiceUsesRequestedSourcesAndOrdersCandidatesByPriority(t *testing.T) 
 		result:     model.SearchResult{Candidates: []model.SearchCandidate{{Title: "p2"}}},
 	}
 
-	service := NewService(NewStaticRegistry(providerPriority1, providerP3, providerP1, providerP2), cache.NewSearchMemoryStore(), 2, providerPriority1)
+	service := NewService(NewStaticRegistry(providerPriority1, providerP3, providerP1, providerP2), nil, cache.NewSearchMemoryStore(), 2, providerPriority1)
 	request := model.SearchRequest{Query: "ordenado", Sources: []string{providerPriority3, providerPriority1}, NoCache: true}
 
 	result, err := service.Search(context.Background(), request)
@@ -59,7 +59,7 @@ func TestServiceFederatesDPDAndGeneralSearchProvidersByPriority(t *testing.T) {
 		result:     model.SearchResult{Candidates: []model.SearchCandidate{{Title: abuDhabiQuery, URL: "https://www.rae.es/espanol-al-dia/abu-dhabi"}}},
 	}
 
-	service := NewService(NewStaticRegistry("search", searchProvider, dpdProvider), cache.NewSearchMemoryStore(), 2, "search")
+	service := NewService(NewStaticRegistry("search", searchProvider, dpdProvider), nil, cache.NewSearchMemoryStore(), 2, "search")
 	result, err := service.Search(context.Background(), model.SearchRequest{Query: abuDhabiQuery, Sources: []string{"dpd", "search"}, NoCache: true})
 	if err != nil {
 		t.Fatalf(searchErrFormat, err)
@@ -77,12 +77,67 @@ func TestServiceFederatesDPDAndGeneralSearchProvidersByPriority(t *testing.T) {
 	assertSingletonSourceRequest(t, searchProvider, "search")
 }
 
+func TestServicePlannerRetriesDPDWithOriginalQueryAfterEmptyFirstTokenAttempt(t *testing.T) {
+	dpdProvider := &providerStub{
+		descriptor: model.SourceDescriptor{Name: "dpd", DisplayName: "Diccionario panhispánico de dudas", Priority: 1},
+		responses:  []providerResponse{{result: model.SearchResult{}}, {result: model.SearchResult{Candidates: []model.SearchCandidate{{Title: "coma", ArticleKey: "coma"}}}}},
+	}
+	searchProvider := &providerStub{
+		descriptor: model.SourceDescriptor{Name: "search", DisplayName: sourceBusquedaGeneral, Priority: 2},
+		result:     model.SearchResult{Candidates: []model.SearchCandidate{{Title: "coma general"}}},
+	}
+	planner := NewProviderAwarePlanner(NewIdentityStrategy("search"), NewDPDFirstTokenStrategy())
+
+	service := NewService(NewStaticRegistry("search", searchProvider, dpdProvider), planner, cache.NewSearchMemoryStore(), 2, "search")
+	result, err := service.Search(context.Background(), model.SearchRequest{Query: "coma que explicativa", Sources: []string{"dpd", "search"}, NoCache: true})
+	if err != nil {
+		t.Fatalf(searchErrFormat, err)
+	}
+	if got := candidateTitles(result.Candidates); !reflect.DeepEqual(got, []string{"coma", "coma general"}) {
+		t.Fatalf("candidate order = %v, want [coma coma general]", got)
+	}
+	requests := dpdProvider.recordedRequests()
+	if len(requests) != 2 {
+		t.Fatalf("dpd requests len = %d, want 2", len(requests))
+	}
+	if requests[0].Query != "coma" || requests[1].Query != "coma que explicativa" {
+		t.Fatalf("dpd queries = %#v, want first-token then original", []string{requests[0].Query, requests[1].Query})
+	}
+	if got := searchProvider.calls.Load(); got != 1 {
+		t.Fatalf("search provider calls = %d, want 1", got)
+	}
+}
+
+func TestServicePlannerStopsDPDAfterUsefulFirstTokenMatch(t *testing.T) {
+	dpdProvider := &providerStub{
+		descriptor: model.SourceDescriptor{Name: "dpd", DisplayName: "Diccionario panhispánico de dudas", Priority: 1},
+		responses:  []providerResponse{{result: model.SearchResult{Candidates: []model.SearchCandidate{{Title: "coma", ArticleKey: "coma"}}}}},
+	}
+	planner := NewProviderAwarePlanner(NewDPDFirstTokenStrategy())
+
+	service := NewService(NewStaticRegistry("search", dpdProvider), planner, cache.NewSearchMemoryStore(), 1, "search")
+	result, err := service.Search(context.Background(), model.SearchRequest{Query: "coma que explicativa", Sources: []string{"dpd"}, NoCache: true})
+	if err != nil {
+		t.Fatalf(searchErrFormat, err)
+	}
+	if got := candidateTitles(result.Candidates); !reflect.DeepEqual(got, []string{"coma"}) {
+		t.Fatalf("candidate order = %v, want [coma]", got)
+	}
+	requests := dpdProvider.recordedRequests()
+	if len(requests) != 1 {
+		t.Fatalf("dpd requests len = %d, want 1 after useful first-token hit", len(requests))
+	}
+	if requests[0].Query != "coma" {
+		t.Fatalf("dpd first query = %q, want coma", requests[0].Query)
+	}
+}
+
 func TestServiceBoundsConcurrentProviderSearches(t *testing.T) {
 	tracker := &concurrencyTracker{}
 	providerA := newBlockingProvider("a", 1, tracker)
 	providerB := newBlockingProvider("b", 2, tracker)
 	providerC := newBlockingProvider("c", 3, tracker)
-	service := NewService(NewStaticRegistry("a", providerA, providerB, providerC), cache.NewSearchMemoryStore(), 2, "a")
+	service := NewService(NewStaticRegistry("a", providerA, providerB, providerC), nil, cache.NewSearchMemoryStore(), 2, "a")
 
 	resultCh := make(chan error, 1)
 	go func() {
@@ -126,7 +181,7 @@ func TestServiceReturnsPartialCacheHitsAndFreshResultsTogether(t *testing.T) {
 		t.Fatalf("Set() error = %v", err)
 	}
 
-	service := NewService(NewStaticRegistry("search", cachedProvider, freshProvider), store, 2, "search")
+	service := NewService(NewStaticRegistry("search", cachedProvider, freshProvider), nil, store, 2, "search")
 	result, err := service.Search(context.Background(), model.SearchRequest{Query: "tilde", Sources: []string{"search", "academia"}})
 	if err != nil {
 		t.Fatalf(searchErrFormat, err)
@@ -161,7 +216,7 @@ func TestServiceReturnsProblemsWhenOneProviderFails(t *testing.T) {
 		err:        model.NewProblemError(model.Problem{Code: model.ProblemCodeDPDSearchFetchFailed, Message: "academia unavailable", Severity: model.ProblemSeverityError}, errors.New("timeout")),
 	}
 
-	service := NewService(NewStaticRegistry("search", providerA, providerB), cache.NewSearchMemoryStore(), 2, "search")
+	service := NewService(NewStaticRegistry("search", providerA, providerB), nil, cache.NewSearchMemoryStore(), 2, "search")
 	result, err := service.Search(context.Background(), model.SearchRequest{Query: "tilde", Sources: []string{"search", "academia"}, NoCache: true})
 	if err != nil {
 		t.Fatalf("Search() error = %v, want nil", err)
@@ -187,7 +242,7 @@ func TestServiceReturnsTopLevelErrorWhenAllProvidersFail(t *testing.T) {
 		err:        model.NewProblemError(model.Problem{Code: model.ProblemCodeDPDSearchFetchFailed, Message: "academia unavailable", Source: "academia", Severity: model.ProblemSeverityError}, errors.New("timeout")),
 	}
 
-	service := NewService(NewStaticRegistry("search", providerA, providerB), cache.NewSearchMemoryStore(), 2, "search")
+	service := NewService(NewStaticRegistry("search", providerA, providerB), nil, cache.NewSearchMemoryStore(), 2, "search")
 	if _, err := service.Search(context.Background(), model.SearchRequest{Query: "tilde", Sources: []string{"search", "academia"}, NoCache: true}); err == nil {
 		t.Fatal("Search() error = nil, want top-level error when all providers fail")
 	} else {
@@ -215,7 +270,7 @@ func TestServiceReturnsRateLimitedAggregateWhenAllProvidersRateLimited(t *testin
 		err:        rateLimitedProblem("dpd", "dpd limited"),
 	}
 
-	service := NewService(NewStaticRegistry("search", providerA, providerB), cache.NewSearchMemoryStore(), 2, "search")
+	service := NewService(NewStaticRegistry("search", providerA, providerB), nil, cache.NewSearchMemoryStore(), 2, "search")
 	_, err := service.Search(context.Background(), model.SearchRequest{Query: "tilde", Sources: []string{"search", "dpd"}, NoCache: true})
 	if err == nil {
 		t.Fatal("Search() error = nil, want top-level error when all providers are rate limited")
@@ -239,7 +294,7 @@ func TestServiceUsesDeterministicAggregateProblemCodeWhenAllProvidersFail(t *tes
 		err:        model.NewProblemError(model.Problem{Code: model.ProblemCodeDPDSearchParseFailed, Message: "dpd markup changed", Source: "dpd", Severity: model.ProblemSeverityError}, errors.New("parse error")),
 	}
 
-	service := NewService(NewStaticRegistry("search", providerA, providerB), cache.NewSearchMemoryStore(), 2, "search")
+	service := NewService(NewStaticRegistry("search", providerA, providerB), nil, cache.NewSearchMemoryStore(), 2, "search")
 	_, err := service.Search(context.Background(), model.SearchRequest{Query: "tilde", Sources: []string{"search", "dpd"}, NoCache: true})
 	if err == nil {
 		t.Fatal("Search() error = nil, want top-level error when all providers fail")
@@ -328,6 +383,7 @@ func waitForProviderCalls(t *testing.T, providers []*providerStub, want int) {
 type providerStub struct {
 	descriptor model.SourceDescriptor
 	result     model.SearchResult
+	responses  []providerResponse
 	err        error
 	started    chan struct{}
 	release    chan struct{}
@@ -337,6 +393,11 @@ type providerStub struct {
 	requests []model.SearchRequest
 
 	calls atomic.Int32
+}
+
+type providerResponse struct {
+	result model.SearchResult
+	err    error
 }
 
 func (p *providerStub) Descriptor() model.SourceDescriptor { return p.descriptor }
@@ -365,12 +426,29 @@ func (p *providerStub) Search(ctx context.Context, request model.SearchRequest) 
 	if p.err != nil {
 		return model.SearchResult{}, p.err
 	}
-	result := p.result
+	result, err := p.responseForCall(int(p.calls.Load()) - 1)
+	if err != nil {
+		return model.SearchResult{}, err
+	}
 	result.Request = request
 	if result.GeneratedAt.IsZero() {
 		result.GeneratedAt = time.Date(2026, time.April, 8, 0, 0, 0, 0, time.UTC)
 	}
 	return result, nil
+}
+
+func (p *providerStub) responseForCall(callIndex int) (model.SearchResult, error) {
+	if len(p.responses) == 0 {
+		return p.result, p.err
+	}
+	if callIndex < 0 {
+		callIndex = 0
+	}
+	if callIndex >= len(p.responses) {
+		callIndex = len(p.responses) - 1
+	}
+	response := p.responses[callIndex]
+	return response.result, response.err
 }
 
 func (p *providerStub) recordedRequests() []model.SearchRequest {

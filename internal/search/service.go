@@ -35,6 +35,7 @@ type Normalizer interface {
 // Service orchestrates cache-aside semantic search execution.
 type Service struct {
 	registry        ProviderSelector
+	planner         QueryPlanner
 	cache           cache.SearchStore
 	maxConcurrent   int
 	defaultProvider string
@@ -43,11 +44,14 @@ type Service struct {
 }
 
 // NewService creates a search service backed by the given provider registry and cache.
-func NewService(registry ProviderSelector, store cache.SearchStore, maxConcurrent int, defaultProvider string) *Service {
+func NewService(registry ProviderSelector, planner QueryPlanner, store cache.SearchStore, maxConcurrent int, defaultProvider string) *Service {
 	if maxConcurrent <= 0 {
 		maxConcurrent = 1
 	}
-	return &Service{registry: registry, cache: store, maxConcurrent: maxConcurrent, defaultProvider: defaultProvider, now: func() time.Time { return time.Now().UTC() }}
+	if planner == nil {
+		planner = NewProviderAwarePlanner()
+	}
+	return &Service{registry: registry, planner: planner, cache: store, maxConcurrent: maxConcurrent, defaultProvider: defaultProvider, now: func() time.Time { return time.Now().UTC() }}
 }
 
 // RegistryForTesting exposes the wired registry for app wiring tests.
@@ -236,24 +240,51 @@ func (s *Service) searchProvider(ctx context.Context, provider Provider, baseReq
 	return providerOutcome{provider: provider, result: result}
 }
 
-func (s *Service) collectOutcomes(ctx context.Context, providers []Provider, request model.SearchRequest) []providerOutcome {
-	outcomes := make(chan providerOutcome, len(providers))
+func (s *Service) searchProviderPlan(ctx context.Context, plan ProviderPlan) providerOutcome {
+	requestCount := len(plan.Requests)
+	if requestCount == 0 {
+		return s.searchProvider(ctx, plan.Provider, model.SearchRequest{})
+	}
+
+	var lastOutcome providerOutcome
+	for idx, request := range plan.Requests {
+		outcome := s.searchProvider(ctx, plan.Provider, request)
+		lastOutcome = outcome
+		if outcome.err == nil && providerOutcomeUseful(outcome) {
+			return outcome
+		}
+		if outcome.err != nil {
+			return outcome
+		}
+		if idx == requestCount-1 {
+			return outcome
+		}
+	}
+	return lastOutcome
+}
+
+func providerOutcomeUseful(outcome providerOutcome) bool {
+	return len(outcome.result.Candidates) > 0
+}
+
+func (s *Service) collectPlannedOutcomes(ctx context.Context, plans []ProviderPlan) []providerOutcome {
+	outcomes := make(chan providerOutcome, len(plans))
 	sem := make(chan struct{}, s.maxConcurrent)
 	var wg sync.WaitGroup
 
-	for _, provider := range providers {
-		provider := provider
+	for _, plan := range plans {
+		plan := plan
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			select {
 			case sem <- struct{}{}:
 			case <-ctx.Done():
-				outcomes <- providerOutcome{provider: provider, err: ctx.Err()}
+				outcomes <- providerOutcome{provider: plan.Provider, err: ctx.Err()}
 				return
 			}
 			defer func() { <-sem }()
-			outcomes <- s.searchProvider(ctx, provider, request)
+			outcomes <- s.searchProviderPlan(ctx, plan)
 		}()
 	}
 
@@ -262,7 +293,7 @@ func (s *Service) collectOutcomes(ctx context.Context, providers []Provider, req
 		close(outcomes)
 	}()
 
-	collected := make([]providerOutcome, 0, len(providers))
+	collected := make([]providerOutcome, 0, len(plans))
 	for outcome := range outcomes {
 		collected = append(collected, outcome)
 	}
@@ -425,7 +456,8 @@ func (s *Service) Search(ctx context.Context, request model.SearchRequest) (mode
 	if err != nil {
 		return model.SearchResult{}, err
 	}
-	outcomes := s.collectOutcomes(ctx, providers, request)
+	plan := s.planner.Plan(request, providers)
+	outcomes := s.collectPlannedOutcomes(ctx, plan.ProviderPlans)
 	result, err := aggregateResults(request, providers, outcomes, s.now())
 	if err != nil {
 		return model.SearchResult{}, err

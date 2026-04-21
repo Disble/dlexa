@@ -63,8 +63,8 @@ func TestNewWiresSearchModuleToLiveSearchAdapters(t *testing.T) {
 	}
 	provider := requireSearchPipelineProvider(t, providers[0], "provider")
 	secondary := requireSearchPipelineProvider(t, providers[1], "second provider")
-	assertLiveSearchPipelineProvider(t, provider)
-	assertDPDSearchPipelineProvider(t, secondary)
+	assertDPDSearchPipelineProvider(t, provider)
+	assertLiveSearchPipelineProvider(t, secondary)
 	assertSearchModuleRuntimeConfig(t, service, registry)
 }
 
@@ -247,6 +247,10 @@ func requireSearchPipelineProvider(t *testing.T, provider any, label string) *se
 
 func assertLiveSearchPipelineProvider(t *testing.T, provider *searchsvc.PipelineProvider) {
 	t.Helper()
+
+	if got := provider.Descriptor().Name; got != "search" {
+		t.Fatalf("provider name = %q, want search", got)
+	}
 
 	if got := provider.FetcherForTesting(); got == nil {
 		t.Fatal("fetcher = nil, want *fetch.LiveSearchFetcher")

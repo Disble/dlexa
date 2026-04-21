@@ -35,7 +35,7 @@ func TestSearchMarkdownRendererRendersOrderedCandidatesAndEmptyState(t *testing.
 		t.Fatalf("Render() error = %v", err)
 	}
 	text := string(payload)
-	for _, want := range []string{"## Resultado semántico para \"abu dhabi\"", "### 1. Abu Dhabi", "- fuente: Diccionario panhispánico de dudas", "- sugerencia: `dlexa dpd Abu Dabi`", "### 2. Tilde en solo", "- fuente: Academia", "- sugerencia: `dlexa espanol-al-dia solo`", "### 3. Ruta rara", "- fuente: Archivo externo", "- url: https://www.rae.es/archivo/ruta-rara", "- fallback_command: `dlexa search abu dhabi`", "## Problemas detectados", "- [academia] timeout"} {
+	for _, want := range []string{"## Resultado semántico para \"abu dhabi\"", "### 1. Abu Dhabi", "- fuente: Diccionario panhispánico de dudas", "- ver_contenido: `dlexa dpd Abu Dabi`", "### 2. Tilde en solo", "- fuente: Academia", "- ver_contenido: `dlexa espanol-al-dia solo`", "### 3. Ruta rara", "- fuente: Archivo externo", "- url: https://www.rae.es/archivo/ruta-rara", "- seguir_buscando: `dlexa search abu dhabi`", "## Problemas detectados", "- [academia] timeout"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("payload missing %q\n%s", want, text)
 		}
@@ -84,8 +84,8 @@ func TestSearchMarkdownDeferredAccessAndWarnings(t *testing.T) {
 				Outcome:    model.SearchOutcomeResults,
 				Candidates: []model.SearchCandidate{searchMarkdownDeferredWithURLCandidate},
 			},
-			contains:    []string{"Acceso futuro via CLI"},
-			notContains: []string{"More info:", "not yet available as CLI command"},
+			contains:    []string{"- seguir_buscando: `dlexa noticia preguntas-frecuentes`"},
+			notContains: []string{"More info:", "not yet available as CLI command", "Acceso futuro via CLI"},
 		},
 		{
 			name: "non-deferred unchanged",
@@ -94,7 +94,7 @@ func TestSearchMarkdownDeferredAccessAndWarnings(t *testing.T) {
 				Outcome:    model.SearchOutcomeResults,
 				Candidates: []model.SearchCandidate{searchMarkdownNonDeferredCandidate},
 			},
-			contains:    []string{"- sugerencia: `dlexa dpd solo`"},
+			contains:    []string{"- ver_contenido: `dlexa dpd solo`"},
 			notContains: []string{"🌐", "Acceso futuro"},
 		},
 		{

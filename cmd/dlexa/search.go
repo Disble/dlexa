@@ -50,7 +50,7 @@ func newSearchCommand(ctx context.Context, runtime runtimeRunner, format *string
 			Capabilities: []string{"Transformar una duda en lenguaje natural en candidatos accionables.", "Descubrir entradas DPD, slugs editoriales y FAQs compatibles.", "Acotar la búsqueda por proveedor con `--source`."},
 			InputHints:   []string{"Recibe una consulta libre; no necesitás conocer todavía el comando final.", "Con `--source` podés limitar la búsqueda a `search` o `dpd`.", "La salida distingue entre sugerencias ejecutables y guía diferida según la ruta encontrada."},
 			Examples:     []string{"dlexa search solo o sólo", "dlexa search --source dpd tilde en qué"},
-			AgentNotes:   []string{"Leé la salida como router: `- sugerencia:` suele marcar el siguiente paso accionable.", "En JSON, inspeccioná cada candidato antes de automatizar; `--source` ayuda a controlar el alcance."},
+			AgentNotes:   []string{"Leé la salida como router: `- ver_contenido:` abre el destino correcto y `- seguir_buscando:` mantiene el discovery.", "En JSON, inspeccioná cada candidato antes de automatizar; `--source` ayuda a controlar el alcance."},
 			NextSteps:    []string{"Si querés federación completa, omití `--source`.", "Si ya identificaste el destino exacto, ejecutá el comando sugerido correspondiente."},
 		})
 	})

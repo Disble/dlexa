@@ -51,7 +51,7 @@ func (r *SearchMarkdownRenderer) Render(ctx context.Context, result model.Search
 			if url := strings.TrimSpace(candidate.URL); url != "" {
 				fmt.Fprintf(&builder, "- url: %s\n", url)
 			}
-			fmt.Fprintf(&builder, "- fallback_command: `%s`\n", searchNextCommand(candidate, query))
+			fmt.Fprintf(&builder, "- seguir_buscando: `%s`\n", searchNextCommand(candidate, query))
 			continue
 		}
 		builder.WriteString(searchSuggestionLines(candidate, query))
@@ -81,21 +81,21 @@ func appendSearchProblems(builder *strings.Builder, problems []model.Problem) {
 
 func searchSuggestionLines(candidate model.SearchCandidate, query string) string {
 	if candidate.Deferred {
-		if block := renderDeferredAccessBlock(candidate); block != "" {
+		if block := renderDeferredAccessBlock(candidate, query); block != "" {
 			return block + "\n"
 		}
 		return ""
 	}
-	return fmt.Sprintf("- sugerencia: `%s`\n", searchNextCommand(candidate, query))
+	return fmt.Sprintf("- ver_contenido: `%s`\n", searchNextCommand(candidate, query))
 }
 
-func renderDeferredAccessBlock(candidate model.SearchCandidate) string {
+func renderDeferredAccessBlock(candidate model.SearchCandidate, query string) string {
 	var parts []string
 	if url := strings.TrimSpace(candidate.URL); url != "" {
 		parts = append(parts, "  🌐 "+url)
 	}
-	if cmd := strings.TrimSpace(candidate.NextCommand); cmd != "" {
-		parts = append(parts, "  _(Acceso futuro via CLI: "+cmd+")_")
+	if cmd := searchNextCommand(candidate, query); strings.TrimSpace(cmd) != "" {
+		parts = append(parts, "- seguir_buscando: `"+cmd+"`")
 	}
 	return strings.Join(parts, "\n")
 }

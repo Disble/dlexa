@@ -25,7 +25,7 @@ func TestServiceReturnsCachedResultAndRefreshesRequestFields(t *testing.T) {
 	}
 	store := &stubSearchStore{getResult: stored, getOK: true}
 	provider := &providerStub{descriptor: model.SourceDescriptor{Name: "search", Priority: 1}}
-	service := NewService(NewStaticRegistry("search", provider), store, 1, "search")
+	service := NewService(NewStaticRegistry("search", provider), nil, store, 1, "search")
 
 	result, err := service.Search(context.Background(), request)
 	if err != nil {
@@ -46,7 +46,7 @@ func TestServiceReadsLegacyCacheForDefaultProviderAndRewritesV2Key(t *testing.T)
 	legacyResult := model.SearchResult{Request: model.SearchRequest{Query: "tilde"}, Candidates: []model.SearchCandidate{{Title: "solo"}}}
 	store := &stubSearchStore{entries: map[string]model.SearchResult{cache.BuildLegacySearchKey(model.SearchRequest{Query: "tilde"}): legacyResult}}
 	provider := &providerStub{descriptor: model.SourceDescriptor{Name: "search", Priority: 1}}
-	service := NewService(NewStaticRegistry("search", provider), store, 1, "search")
+	service := NewService(NewStaticRegistry("search", provider), nil, store, 1, "search")
 
 	result, err := service.Search(context.Background(), model.SearchRequest{Query: "tilde"})
 	if err != nil {
@@ -66,7 +66,7 @@ func TestServiceReadsLegacyCacheForDefaultProviderAndRewritesV2Key(t *testing.T)
 func TestServiceDegradesWhenCacheReadFails(t *testing.T) {
 	provider := &providerStub{descriptor: model.SourceDescriptor{Name: "search", Priority: 1}, result: model.SearchResult{Candidates: []model.SearchCandidate{{Title: "bien"}}}}
 	store := &stubSearchStore{getErr: errors.New("cache unavailable")}
-	service := NewService(NewStaticRegistry("search", provider), store, 1, "search")
+	service := NewService(NewStaticRegistry("search", provider), nil, store, 1, "search")
 
 	result, err := service.Search(context.Background(), model.SearchRequest{Query: "tilde", Format: "json"})
 	if err != nil {
@@ -82,7 +82,7 @@ func TestServiceDegradesWhenCacheReadFails(t *testing.T) {
 
 func TestServiceDegradesWhenCacheWriteFails(t *testing.T) {
 	provider := &providerStub{descriptor: model.SourceDescriptor{Name: "search", Priority: 1}, result: model.SearchResult{Candidates: []model.SearchCandidate{{Title: "bien"}}}}
-	service := NewService(NewStaticRegistry("search", provider), &stubSearchStore{setErr: errors.New("cache unavailable")}, 1, "search")
+	service := NewService(NewStaticRegistry("search", provider), nil, &stubSearchStore{setErr: errors.New("cache unavailable")}, 1, "search")
 
 	result, err := service.Search(context.Background(), model.SearchRequest{Query: "tilde"})
 	if err != nil {
@@ -100,7 +100,7 @@ func TestServiceCoalescesConcurrentCacheMissesPerProvider(t *testing.T) {
 		started:    make(chan struct{}, 2),
 		release:    make(chan struct{}),
 	}
-	service := NewService(NewStaticRegistry("search", provider), &stubSearchStore{}, 1, "search")
+	service := NewService(NewStaticRegistry("search", provider), nil, &stubSearchStore{}, 1, "search")
 
 	type outcome struct {
 		result model.SearchResult
@@ -150,7 +150,7 @@ func TestServiceNoCacheBypassesCoalescing(t *testing.T) {
 		started:    make(chan struct{}, 2),
 		release:    make(chan struct{}),
 	}
-	service := NewService(NewStaticRegistry("search", provider), &stubSearchStore{}, 1, "search")
+	service := NewService(NewStaticRegistry("search", provider), nil, &stubSearchStore{}, 1, "search")
 
 	results := make(chan error, 2)
 	request := model.SearchRequest{Query: abuDhabiQuery, NoCache: true}

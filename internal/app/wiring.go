@@ -131,20 +131,21 @@ func New(cli platform.CLI) *App {
 	dpdSearchFetcher := fetch.NewDPDSearchFetcher(runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.Timeout, runtimeConfig.DPD.UserAgent)
 	dpdSearchFetcher.Client = governedSearchClient(dpdSearchFetcher.Client)
 	searchProvider := searchsvc.NewEnginePipelineProvider(
-		model.SourceDescriptor{Name: "search", DisplayName: "Búsqueda general RAE", Kind: sourceKindRemoteHTML, Priority: 1, Cacheable: true},
+		model.SourceDescriptor{Name: "search", DisplayName: "Búsqueda general RAE", Kind: sourceKindRemoteHTML, Priority: 2, Cacheable: true},
 		searchFetcher,
 		parseengine.NewLiveSearchParser(),
 		normalize.NewLiveSearchNormalizer(),
 	)
 	dpdSearchProvider := searchsvc.NewEnginePipelineProvider(
-		model.SourceDescriptor{Name: "dpd", DisplayName: "Diccionario panhispánico de dudas", Kind: "remote-json", Priority: 2, Cacheable: true},
+		model.SourceDescriptor{Name: "dpd", DisplayName: "Diccionario panhispánico de dudas", Kind: "remote-json", Priority: 1, Cacheable: true},
 		dpdSearchFetcher,
 		parseengine.NewDPDSearchParser(),
 		normalize.NewDPDSearchNormalizer(),
 	)
 	defaultSearchProvider := defaultSearchProvider(runtimeConfig.Search.DefaultProviders)
 	searchRegistry := searchsvc.NewStaticRegistry(defaultSearchProvider, searchProvider, dpdSearchProvider)
-	searchService := searchsvc.NewService(searchRegistry, searchCacheStore, runtimeConfig.Search.MaxConcurrent, defaultSearchProvider)
+	searchPlanner := searchsvc.NewProviderAwarePlanner(searchsvc.NewIdentityStrategy("search"), searchsvc.NewDPDFirstTokenStrategy())
+	searchService := searchsvc.NewService(searchRegistry, searchPlanner, searchCacheStore, runtimeConfig.Search.MaxConcurrent, defaultSearchProvider)
 	rendererRegistry := render.NewRegistry(
 		render.NewMarkdownRenderer(),
 		render.NewJSONRenderer(),
