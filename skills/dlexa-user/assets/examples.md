@@ -174,17 +174,18 @@ Diccionario panhispánico de dudas
 
 ### 1. solo
 - snippet: Entrada DPD recomendada.
-- sugerencia: `dlexa dpd solo`
+- ver_contenido: `dlexa dpd solo`
 
 ### 2. Tilde en solo
 - snippet: Artículo complementario de orientación.
-- sugerencia: `dlexa espanol-al-dia solo`
+- ver_contenido: `dlexa espanol-al-dia solo`
 ```
 
 **Parsing guidance**:
 - The heading line echoes the search query
 - `siguiente_paso` is the strongest follow-up suggestion for the first curated candidate
-- Each candidate exposes a snippet plus either an executable `- sugerencia:` line or deferred-access metadata
+- `ver_contenido:` means the follow-up opens real content now
+- `seguir_buscando:` means the follow-up keeps discovery moving for deferred or unmapped routes
 - Empty search state renders an explicit no-results message plus `dlexa search <consulta más específica>` guidance
 
 ---

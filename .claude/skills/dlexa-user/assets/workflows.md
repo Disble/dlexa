@@ -226,7 +226,7 @@ fi
 | Quick DPD consultation | `dlexa dpd tilde` | markdown | Human-readable, default |
 | Script parsing | `dlexa --format json dpd solo` | json | Use with jq |
 | Discover DPD entry candidates | `dlexa dpd search abu dhabi` | markdown | DPD-only candidate labels plus article keys |
-| Federated search for automation | `dlexa --format json search guion` | json | Parse `.Candidates[]`, `next_command`, and `deferred` |
+| Federated search for automation | `dlexa --format json search guion` | json | Parse `.Candidates[]`, `next_command`, and `deferred`; in markdown, distinguish `ver_contenido:` from `seguir_buscando:` |
 | Search one provider only | `dlexa search --source dpd adecua` | markdown | Repeat `--source` to scope providers |
 | Force refresh | `dlexa --no-cache dpd imprimido` | markdown | Bypass 24h cache |
 | Health check | `dlexa --doctor` | text | Exit 0 = healthy |

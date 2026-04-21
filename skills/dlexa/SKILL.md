@@ -61,7 +61,7 @@ dlexa [--no-cache] dpd search <query>
 
 ### 1. Default Two-Step Consultation (Search -> Extract -> Execute)
 
-Always start by searching. Review the markdown list of candidates, pick the one that matches your intent, and **copy-paste the exact command** provided in its `- sugerencia:` field. Do not try to guess the command format.
+Always start by searching. Review the markdown list of candidates, pick the one that matches your intent, and **copy-paste the exact command** provided in its `- ver_contenido:` field. If the output shows `- seguir_buscando:`, keep discovery moving instead of pretending you already have a direct content command. Do not try to guess the command format.
 
 ```bash
 # Step 1: Search
@@ -70,7 +70,7 @@ dlexa search tilde
 # (Agent reads output and picks candidate #6)
 # ### 6. Tilde en las mayúsculas
 # - clasificación: linguistic-article
-# - sugerencia: `dlexa espanol-al-dia tilde-en-las-mayusculas`
+# - ver_contenido: `dlexa espanol-al-dia tilde-en-las-mayusculas`
 
 # Step 2: Execute the exact suggestion
 dlexa espanol-al-dia tilde-en-las-mayusculas
@@ -78,7 +78,7 @@ dlexa espanol-al-dia tilde-en-las-mayusculas
 
 ### 2. DPD-Only Two-Step Consultation
 
-If you want to restrict the search and discovery *only* to the Diccionario panhispánico de dudas index, use `dpd search`. Then execute the provided `- sugerencia:`.
+If you want to restrict the search and discovery *only* to the Diccionario panhispánico de dudas index, use `dpd search`. Then execute the provided `- ver_contenido:`.
 
 ```bash
 dlexa dpd search alicuota

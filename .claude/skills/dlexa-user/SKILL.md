@@ -131,14 +131,14 @@ The semantic gateway renders curated candidates instead of full article content:
 
 ### 1. solo
 - snippet: Entrada DPD recomendada.
-- sugerencia: `dlexa dpd solo`
+- ver_contenido: `dlexa dpd solo`
 
 ### 2. Tilde en solo
 - snippet: Artículo complementario de orientación.
-- sugerencia: `dlexa espanol-al-dia solo`
+- ver_contenido: `dlexa espanol-al-dia solo`
 ```
 
-**Reading pattern**: the heading echoes the query, `siguiente_paso` points to the strongest follow-up, and each candidate can expose either an executable `- sugerencia:` line or a deferred-access block.
+**Reading pattern**: the heading echoes the query, `siguiente_paso` points to the strongest follow-up, `- ver_contenido:` opens real content immediately, and `- seguir_buscando:` keeps discovery moving for deferred or unmapped routes.
 
 ### JSON Structure
 
@@ -215,9 +215,18 @@ type SearchCandidate struct {
 - Top-level search fields are `Request`, `Candidates`, `Outcome`, `Warnings`, `Problems`, `CacheHit`, and `GeneratedAt`
 - Candidate objects always expose `raw_label_html`, `display_text`, `article_key`, and `deferred`
 - `next_command` is the literal follow-up suggestion to inspect before automating
+- in Markdown, treat `ver_contenido:` as directly executable and `seguir_buscando:` as discovery guidance
 - optional fields such as `title`, `snippet`, `module`, `classification`, `source_hint`, and `url` describe richer gateway results
 - `raw_label_html` preserves the upstream HTML label, while `display_text` is the normalized human-readable projection
 - search output is a gateway contract, not the full article consultation contract used by lookup `.Entries[]`
+
+### Provider-Aware Search Planning
+
+`dlexa search` does not assume every provider should receive the same compact query form.
+
+- Default federated search now prioritizes `dpd` before general `search`
+- For multi-token compact queries, the DPD planning strategy tries the first lexical token first, then retries the original query only if needed
+- This planning happens inside `internal/search.Service`, not inside fetch/parse/normalize adapters
 
 **Lookup miss reading rule**:
 

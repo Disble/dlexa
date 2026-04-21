@@ -131,7 +131,7 @@ Una fuente clásica de confusión en refactorizaciones grandes es mezclar lo que
 | Output default | Markdown ya existente | Markdown formalizado con envelope canónico |
 | URLs de resultados | aún dependientes de formato fuente | compresión URL→comando como norma de diseño |
 | Caché | presente como infraestructura | engine priorizado y preparado para evolución concurrente |
-| Search | módulo explícito con curación y sugerencias de siguiente paso | gateway semántico más amplio con más superficies realmente cableadas |
+| Search | módulo explícito con curación, planificación provider-aware y acciones de siguiente paso | gateway semántico más amplio con más superficies realmente cableadas |
 
 ### Cómo usar esta tabla
 
@@ -413,6 +413,11 @@ Campos conceptuales esperables por resultado:
 
 No todos estos campos tienen que exponerse del mismo modo en todos los formatos, pero el sistema debe razonar internamente con una estructura equivalente.
 
+En la salida Markdown actual, esa semántica se proyecta con affordances visibles más directas para agentes:
+
+- `ver_contenido:` cuando el comando abre contenido real inmediatamente;
+- `seguir_buscando:` cuando el resultado mantiene discovery, deriva a una ruta diferida o cae en una superficie no mapeada directamente.
+
 ### 13.2. Ejemplo conceptual
 
 ```json
@@ -436,6 +441,19 @@ Este shape conceptual existe para que el agente no tenga que:
 - improvisar el siguiente paso.
 
 En otras palabras: el `search` no entrega solo resultados; entrega **navegación semántica comprimida**.
+
+### 13.4. Planificación provider-aware antes del fetch
+
+El gateway de `search` no debe asumir que todos los providers entienden igual una query compacta emitida por un LLM. Por eso, la heurística de reparación pertenece a la capa de orquestación de `internal/search`, no al renderer, no al módulo CLI y no a los adapters de fetch/parse/normalize.
+
+Decisión actual:
+
+- el servicio construye un plan de ejecución por provider;
+- `dpd` tiene prioridad semántica en la federación por defecto;
+- para queries multi-token, `dpd` intenta primero el primer token léxico y luego la query original si la primera variante no produce candidatos útiles;
+- `search` general conserva la query original en este MVP.
+
+Eso mantiene SRP/OCP: agregar nuevas estrategias por provider no exige reescribir la orquestación central.
 
 ---
 

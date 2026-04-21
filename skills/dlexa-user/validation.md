@@ -391,12 +391,14 @@ Extract the canonical article keys and explain which field is safe for human dis
 - Uses `display_text` as the human-readable label
 - Explains that `raw_label_html` preserves upstream HTML and is not the safest direct display field
 - Mentions that `deferred` should be checked before blindly executing `next_command`
+- Distinguishes markdown `ver_contenido:` from `seguir_buscando:` when discussing follow-up behavior
 
 **Verification Method**:
 - [ ] LLM extracts both `article_key` values
 - [ ] LLM identifies `display_text` as the display-safe field
 - [ ] LLM distinguishes `raw_label_html` from normalized display text
 - [ ] LLM treats `next_command` as automation-safe only after checking `deferred`
+- [ ] LLM explains that markdown labels map direct content access vs continued discovery
 
 **Status**: ⬜ Not Tested | ✅ Passed | ❌ Failed
 

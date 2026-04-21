@@ -293,6 +293,47 @@ The default `search` execution path MUST federate heterogeneous search providers
 - WHEN runtime defaults are applied
 - THEN the search request MUST include both the general `search` provider and the specialized `dpd` entry-discovery provider
 
+### Requirement: Provider-Aware Query Planning
+
+The `search` module MUST plan request variants per provider before upstream execution so compact LLM-issued queries can be repaired without leaking provider heuristics into fetch, parse, or normalize adapters.
+
+#### Scenario: DPD retries a compact multi-token query with first-token priority
+
+- GIVEN a federated search query such as `coma que explicativa`
+- WHEN the planning phase prepares requests for the specialized `dpd` provider
+- THEN the first planned DPD query MUST be the first lexical token (`coma`)
+- AND the original full query MUST remain available as a later retry variant
+
+#### Scenario: Useful DPD first-token hit stops further DPD retries
+
+- GIVEN the DPD provider returns useful candidates for the first planned token query
+- WHEN the provider execution loop runs
+- THEN the search service MUST stop issuing further degraded retries for that provider
+
+#### Scenario: Planning remains outside provider adapters
+
+- GIVEN provider-aware planning is active
+- WHEN the search pipeline executes
+- THEN fetch, parse, and normalize adapters MUST receive an already planned request variant
+- AND those adapters MUST NOT own query-repair heuristics themselves
+
+### Requirement: Search Markdown Action Labels
+
+The Markdown renderer for `dlexa search` MUST expose direct action labels that distinguish opening content from continuing discovery.
+
+#### Scenario: Executable content route uses direct label
+
+- GIVEN a curated search candidate maps to an executable content command
+- WHEN markdown rendering runs
+- THEN the renderer MUST expose that follow-up under `ver_contenido:`
+
+#### Scenario: Deferred or unknown route stays in discovery mode
+
+- GIVEN a curated search candidate is deferred or its module remains unknown
+- WHEN markdown rendering runs
+- THEN the renderer MUST expose that follow-up under `seguir_buscando:`
+- AND the renderer MUST NOT label that normal discovery path as `fallback_command:`
+
 ### Requirement: Provider-Aware Search Source Metadata
 
 The `search` module MUST set top-level source metadata truthfully from the effective provider selection instead of hard-coding the general-search label.

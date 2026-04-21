@@ -190,19 +190,29 @@ In practice:
 - `dlexa dpd <query>` remains the direct DPD consultation path
 - `dlexa dpd search <query>` preserves a dedicated DPD-only discovery path
 
-### Executable suggestions vs deferred guidance
+### Executable access vs continued discovery
 
 `dlexa search` can return two different kinds of follow-up hints:
 
-- `- sugerencia:` → the next step is an executable CLI command right now (for example, a `dpd`, `espanol-al-dia`, `duda-linguistica`, or FAQ-style `noticia` lookup)
-- deferred access block (`🌐 ...` + `Acceso futuro via CLI`) → useful navigation text that looks command-shaped, but is **not** an available CLI subcommand yet
+- `- ver_contenido:` → the next step opens real content right now (for example, a `dpd`, `espanol-al-dia`, `duda-linguistica`, or FAQ-style `noticia` lookup)
+- `- seguir_buscando:` → the next step keeps discovery moving when the result is deferred or not mapped to a direct content command yet
 
 This distinction matters for both humans and agents:
 
 - some `next_command` values are ready to execute immediately
-- others are guidance about a future or indirect route
+- others are guidance about a future, indirect, or still-unmapped route
 - when output is JSON, inspect each candidate's `deferred` field before follow-up automation
 - today, `dlexa dpd <article-key>`, `dlexa espanol-al-dia <slug>`, `dlexa duda-linguistica <slug>`, and FAQ-compatible `dlexa noticia <slug>` lookups are executable
+
+### Provider-aware search behavior
+
+Federated `dlexa search` now plans queries per provider instead of sending the exact same compact token bag everywhere.
+
+- DPD is prioritized ahead of general search in the default federated flow
+- for multi-token compact queries such as `coma que explicativa`, the DPD provider first tries the first lexical token (`coma`) and only then retries the full original query if needed
+- general `search` keeps the original query in the current MVP
+
+This makes the gateway more tolerant of LLM-issued discovery queries without pretending `dlexa` ever sees the user's full chat prompt
 
 Examples:
 
@@ -224,17 +234,17 @@ Example human output shape:
 
 ### 1. solo
 - snippet: Entrada DPD recomendada.
-- sugerencia: `dlexa dpd solo`
+- ver_contenido: `dlexa dpd solo`
 
 ### 2. Tilde en solo
 - snippet: Artículo complementario de orientación.
-- sugerencia: `dlexa espanol-al-dia solo`
+- ver_contenido: `dlexa espanol-al-dia solo`
 
 ### 3. Preguntas frecuentes
 - snippet: Recurso complementario.
 - clasificación: faq
 - fuente: RAE
-- sugerencia: `dlexa noticia preguntas-frecuentes`
+- ver_contenido: `dlexa noticia preguntas-frecuentes`
 ```
 
 Example JSON candidate shape:
