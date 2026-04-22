@@ -38,19 +38,49 @@ func (m *Module) Command() string { return moduleName }
 
 // Execute resolves the lookup, preserving JSON compatibility while offloading final envelope rendering.
 func (m *Module) Execute(ctx context.Context, req modules.Request) (modules.Response, error) {
-	return modules.ExecuteLookupModule(ctx, req, m.lookup, m.renderers, modules.LookupModuleOptions{
-		ModuleName:   moduleName,
-		ModuleSource: moduleSource,
-		MissingFallback: func(lookupReq model.LookupRequest, result model.LookupResult) *model.FallbackEnvelope {
-			return fallbackFromMiss(lookupReq, result.Misses[0])
-		},
-	})
+	lookupReq := modules.BuildLookupRequest(req, moduleName)
+	result, err := m.lookup.Lookup(ctx, lookupReq)
+	if err != nil {
+		return modules.Response{
+			Title:      lookupReq.Query,
+			Source:     moduleSource,
+			CacheState: modules.CacheState(false),
+			Format:     lookupReq.Format,
+			Fallback:   modules.FallbackFromError(moduleName, lookupReq.Query, lookupReq.Format, err),
+		}, nil
+	}
+
+	modules.ApplyArticleTargetResult(&result, lookupReq)
+
+	renderer, err := m.renderers.Renderer(lookupReq.Format)
+	if err != nil {
+		return modules.Response{}, err
+	}
+	body, err := renderer.Render(ctx, result)
+	if err != nil {
+		return modules.Response{}, err
+	}
+	response := modules.Response{
+		Title:      lookupReq.Query,
+		Source:     moduleSource,
+		CacheState: modules.CacheState(result.CacheHit),
+		Format:     lookupReq.Format,
+		Body:       body,
+	}
+	if len(result.Entries) == 0 && len(result.Misses) > 0 {
+		response.Fallback = fallbackFromMiss(lookupReq, result.Misses[0])
+	}
+	return response, nil
 }
 
 func fallbackFromMiss(req model.LookupRequest, miss model.LookupMiss) *model.FallbackEnvelope {
 	nextCommand := "dlexa search " + strings.TrimSpace(req.Query)
+	suggestion := "Probá con `dlexa search <consulta>` para descubrir la ruta correcta."
 	if miss.NextAction != nil && strings.TrimSpace(miss.NextAction.Command) != "" {
 		nextCommand = strings.TrimSpace(miss.NextAction.Command)
+		if miss.NextAction.Kind == model.LookupNextActionKindLookup {
+			suggestion = "Probá con `dlexa dpd <termino>` para abrir la entrada completa."
+		}
 	}
-	return modules.NotFoundFallback(moduleName, miss.Query, nextCommand)
+	return modules.NotFoundFallbackWithSuggestion(moduleName, miss.Query, suggestion, nextCommand)
 }

@@ -20,15 +20,25 @@ type LookupModuleOptions struct {
 // BuildLookupRequest normalizes a module request into a lookup request.
 func BuildLookupRequest(req Request, defaultSource string) model.LookupRequest {
 	lookupReq := model.LookupRequest{
-		Query:   strings.TrimSpace(req.Query),
-		Format:  strings.TrimSpace(req.Format),
-		Sources: append([]string(nil), req.Sources...),
-		NoCache: req.NoCache,
+		Query:         strings.TrimSpace(req.Query),
+		Format:        strings.TrimSpace(req.Format),
+		Sources:       append([]string(nil), req.Sources...),
+		NoCache:       req.NoCache,
+		ArticleTarget: normalizeArticleTarget(req.ArticleTarget),
 	}
 	if len(lookupReq.Sources) == 0 && strings.TrimSpace(defaultSource) != "" {
 		lookupReq.Sources = []string{strings.TrimSpace(defaultSource)}
 	}
 	return lookupReq
+}
+
+func normalizeArticleTarget(target model.ArticleTarget) *model.ArticleTarget {
+	target.Fragment = strings.TrimSpace(target.Fragment)
+	target.ExcerptQuery = strings.TrimSpace(target.ExcerptQuery)
+	if target.Kind == "" || (target.Kind == model.ArticleTargetKindFullArticle && target.Fragment == "" && target.ExcerptQuery == "") {
+		return nil
+	}
+	return &target
 }
 
 // DefaultLookupMissingFallback returns the standard not-found fallback builder.

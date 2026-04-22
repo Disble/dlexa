@@ -70,8 +70,8 @@ func TestDPDNormalizerBuildsMarkdownReadyArticle(t *testing.T) {
 		Lemma:        "bien",
 		CanonicalURL: "https://www.rae.es/dpd/bien",
 		Sections: []parse.ParsedSection{
-			{Label: "1.", Blocks: []parse.ParsedBlock{{Kind: parse.ParsedBlockKindParagraph, Paragraph: &parse.ParsedParagraph{HTML: "Uno"}}}, Paragraphs: []parse.ParsedParagraph{{HTML: "Uno"}}},
-			{Label: "6.", Blocks: []parse.ParsedBlock{{Kind: parse.ParsedBlockKindParagraph, Paragraph: &parse.ParsedParagraph{HTML: "Seis"}}}, Paragraphs: []parse.ParsedParagraph{{HTML: "Seis"}}, Children: []parse.ParsedSection{{Label: "a)", Blocks: []parse.ParsedBlock{{Kind: parse.ParsedBlockKindParagraph, Paragraph: &parse.ParsedParagraph{HTML: "Hijo A"}}}, Paragraphs: []parse.ParsedParagraph{{HTML: "Hijo A"}}}, {Label: "b)", Blocks: []parse.ParsedBlock{{Kind: parse.ParsedBlockKindParagraph, Paragraph: &parse.ParsedParagraph{HTML: "Hijo B"}}}, Paragraphs: []parse.ParsedParagraph{{HTML: "Hijo B"}}}, {Label: "c)", Blocks: []parse.ParsedBlock{{Kind: parse.ParsedBlockKindParagraph, Paragraph: &parse.ParsedParagraph{HTML: "Hijo C"}}}, Paragraphs: []parse.ParsedParagraph{{HTML: "Hijo C"}}}}},
+			{Label: "1.", Fragment: "S1", Blocks: []parse.ParsedBlock{{Kind: parse.ParsedBlockKindParagraph, Paragraph: &parse.ParsedParagraph{HTML: "Uno"}}}, Paragraphs: []parse.ParsedParagraph{{HTML: "Uno"}}},
+			{Label: "6.", Fragment: "S6", Blocks: []parse.ParsedBlock{{Kind: parse.ParsedBlockKindParagraph, Paragraph: &parse.ParsedParagraph{HTML: "Seis"}}}, Paragraphs: []parse.ParsedParagraph{{HTML: "Seis"}}, Children: []parse.ParsedSection{{Label: "a)", Fragment: "Sa", Blocks: []parse.ParsedBlock{{Kind: parse.ParsedBlockKindParagraph, Paragraph: &parse.ParsedParagraph{HTML: "Hijo A"}}}, Paragraphs: []parse.ParsedParagraph{{HTML: "Hijo A"}}}, {Label: "b)", Fragment: "Sb", Blocks: []parse.ParsedBlock{{Kind: parse.ParsedBlockKindParagraph, Paragraph: &parse.ParsedParagraph{HTML: "Hijo B"}}}, Paragraphs: []parse.ParsedParagraph{{HTML: "Hijo B"}}}, {Label: "c)", Fragment: "Sc", Blocks: []parse.ParsedBlock{{Kind: parse.ParsedBlockKindParagraph, Paragraph: &parse.ParsedParagraph{HTML: "Hijo C"}}}, Paragraphs: []parse.ParsedParagraph{{HTML: "Hijo C"}}}}},
 		},
 		Citation: parse.ParsedCitation{Text: "Real Academia Española..."},
 	}}}
@@ -97,6 +97,15 @@ func TestDPDNormalizerBuildsMarkdownReadyArticle(t *testing.T) {
 	}
 	if got := len(entry.Article.Sections[1].Children); got != 3 {
 		t.Fatalf("nested children = %d, want 3", got)
+	}
+	if got := entry.Article.Sections[0].Fragment; got != "S1" {
+		t.Fatalf("section 1 fragment = %q, want %q", got, "S1")
+	}
+	if got := entry.Article.Sections[1].Fragment; got != "S6" {
+		t.Fatalf("section 6 fragment = %q, want %q", got, "S6")
+	}
+	if got := entry.Article.Sections[1].Children[0].Fragment; got != "Sa" {
+		t.Fatalf("section 6.a fragment = %q, want %q", got, "Sa")
 	}
 	if entry.Metadata["access_profile"] != "browser-like direct /dpd/<term>" {
 		t.Fatalf("access_profile = %q", entry.Metadata["access_profile"])

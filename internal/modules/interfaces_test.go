@@ -9,12 +9,15 @@ import (
 
 func TestRequestResponseContractsExposeSharedModuleData(t *testing.T) {
 	t.Helper()
-	req := Request{Query: "solo", Format: "markdown", NoCache: true, Args: []string{"solo"}, Sources: []string{"dpd"}}
+	req := Request{Query: "solo", Format: "markdown", NoCache: true, Args: []string{"solo"}, Sources: []string{"dpd"}, ArticleTarget: model.ArticleTarget{Kind: model.ArticleTargetKindExcerpt, ExcerptQuery: "relativo"}}
 	fallback := &model.FallbackEnvelope{Kind: model.FallbackKindNotFound, Module: "dpd", Query: "solo", NextCommand: "dlexa search solo"}
 	resp := Response{Title: "solo", Source: "Diccionario panhispánico de dudas", CacheState: "MISS", Format: "markdown", Body: []byte("body"), Fallback: fallback}
 
 	if req.Query != "solo" || req.Format != "markdown" || !req.NoCache {
 		t.Fatalf("request = %#v", req)
+	}
+	if req.ArticleTarget.Kind != model.ArticleTargetKindExcerpt || req.ArticleTarget.ExcerptQuery != "relativo" {
+		t.Fatalf("request article target = %#v", req.ArticleTarget)
 	}
 	if resp.Fallback == nil || resp.Fallback.Kind != model.FallbackKindNotFound {
 		t.Fatalf("response fallback = %#v", resp.Fallback)
@@ -34,6 +37,19 @@ func TestRequestResponseContractsExposeSharedModuleData(t *testing.T) {
 	}
 	if got.Title != resp.Title || got.Source != resp.Source {
 		t.Fatalf("Execute() response = %#v, want %#v", got, resp)
+	}
+}
+
+func TestNotFoundFallbackWithSuggestionAllowsLookupRecovery(t *testing.T) {
+	fallback := NotFoundFallbackWithSuggestion("dpd", "llamada de nota#S123", "Probá con `dlexa dpd <termino>` para abrir la entrada completa.", "dlexa dpd llamada de nota")
+	if fallback == nil || fallback.Kind != model.FallbackKindNotFound {
+		t.Fatalf("fallback = %#v", fallback)
+	}
+	if fallback.NextCommand != "dlexa dpd llamada de nota" {
+		t.Fatalf("next command = %q", fallback.NextCommand)
+	}
+	if fallback.Suggestion != "Probá con `dlexa dpd <termino>` para abrir la entrada completa." {
+		t.Fatalf("suggestion = %q", fallback.Suggestion)
 	}
 }
 

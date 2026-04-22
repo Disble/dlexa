@@ -23,9 +23,9 @@ var buildLookupRequestCases = []struct {
 	},
 	{
 		name:          "preserves provided sources",
-		request:       Request{Query: "solo", Format: "json", Sources: []string{"espanol-al-dia"}},
+		request:       Request{Query: "solo", Format: "json", Sources: []string{"espanol-al-dia"}, ArticleTarget: model.ArticleTarget{Kind: model.ArticleTargetKindDeepLink, Fragment: "S138"}},
 		defaultSource: "ignored",
-		want:          model.LookupRequest{Query: "solo", Format: "json", Sources: []string{"espanol-al-dia"}},
+		want:          model.LookupRequest{Query: "solo", Format: "json", Sources: []string{"espanol-al-dia"}, ArticleTarget: &model.ArticleTarget{Kind: model.ArticleTargetKindDeepLink, Fragment: "S138"}},
 	},
 }
 
@@ -63,4 +63,131 @@ func TestExecuteLookupModuleUsesDefaultNotFoundFallback(t *testing.T) {
 	if got := lookup.Request.Sources; len(got) != 1 || got[0] != "espanol-al-dia" {
 		t.Fatalf("lookup sources = %#v, want [\"espanol-al-dia\"]", got)
 	}
+}
+
+func TestApplyArticleTargetResultResolvesDeepLinkAndExcerptWithoutDPDSpecificModuleCode(t *testing.T) {
+	t.Run("deep link", func(t *testing.T) {
+		result := model.LookupResult{Entries: []model.Entry{{
+			Headword: "bien",
+			Article: &model.Article{
+				Lemma: "bien",
+				Sections: []model.Section{
+					{
+						Label:    "1.",
+						Fragment: "S1",
+						Blocks: []model.Block{{
+							Kind:      model.ArticleBlockKindParagraph,
+							Paragraph: &model.Paragraph{Markdown: "Uno"},
+						}},
+					},
+					{
+						Label:    "6.",
+						Fragment: "S6",
+						Blocks: []model.Block{{
+							Kind:      model.ArticleBlockKindParagraph,
+							Paragraph: &model.Paragraph{Markdown: "Seis"},
+						}},
+					},
+				},
+			},
+		}}}
+		lookupReq := model.LookupRequest{Query: "bien", Format: "markdown", ArticleTarget: &model.ArticleTarget{Kind: model.ArticleTargetKindDeepLink, Fragment: "S6"}}
+
+		ok := ApplyArticleTargetResult(&result, lookupReq)
+		if !ok {
+			t.Fatal("ApplyArticleTargetResult() = false, want true")
+		}
+		if got := len(result.Entries[0].Article.Sections); got != 1 {
+			t.Fatalf("selected sections = %d, want 1", got)
+		}
+		if got := result.Entries[0].Article.Sections[0].Fragment; got != "S6" {
+			t.Fatalf("selected fragment = %q, want S6", got)
+		}
+	})
+
+	t.Run("excerpt", func(t *testing.T) {
+		result := model.LookupResult{Entries: []model.Entry{{
+			Headword: "bien",
+			Article: &model.Article{
+				Lemma: "bien",
+				Sections: []model.Section{{
+					Label:    "6.",
+					Title:    "más bien.",
+					Fragment: "S6",
+					Blocks: []model.Block{{
+						Kind:      model.ArticleBlockKindParagraph,
+						Paragraph: &model.Paragraph{Markdown: "Locución adverbial que se usa con distintos valores:"},
+					}},
+					Children: []model.Section{{
+						Label:    "a)",
+						Fragment: "Sa",
+						Blocks: []model.Block{{
+							Kind:      model.ArticleBlockKindParagraph,
+							Paragraph: &model.Paragraph{Markdown: "Para introducir una rectificación o una matización."},
+						}},
+						Paragraphs: []model.Paragraph{{Markdown: "Para introducir una rectificación o una matización."}},
+					}},
+				}},
+			},
+		}}}
+		lookupReq := model.LookupRequest{Query: "bien", Format: "markdown", ArticleTarget: &model.ArticleTarget{Kind: model.ArticleTargetKindExcerpt, ExcerptQuery: "rectificacion"}}
+
+		ok := ApplyArticleTargetResult(&result, lookupReq)
+		if !ok {
+			t.Fatal("ApplyArticleTargetResult() = false, want true")
+		}
+		if got := len(result.Entries[0].Article.Sections); got != 1 {
+			t.Fatalf("selected sections = %d, want 1", got)
+		}
+		if got := result.Entries[0].Article.Sections[0].Label; got != "a)" {
+			t.Fatalf("selected label = %q, want a)", got)
+		}
+	})
+}
+
+func TestApplyArticleTargetResultCreatesArticleLocalMisses(t *testing.T) {
+	t.Run("fragment miss", func(t *testing.T) {
+		result := model.LookupResult{Entries: []model.Entry{{Headword: "bien", Article: &model.Article{Lemma: "bien", Sections: []model.Section{{Label: "1.", Fragment: "S1"}}}}}}
+		lookupReq := model.LookupRequest{Query: "bien", Format: "markdown", ArticleTarget: &model.ArticleTarget{Kind: model.ArticleTargetKindDeepLink, Fragment: "S404"}}
+
+		ok := ApplyArticleTargetResult(&result, lookupReq)
+		if ok {
+			t.Fatal("ApplyArticleTargetResult() = true, want false on miss")
+		}
+		if len(result.Misses) != 1 || result.Misses[0].Kind != model.LookupMissKindFragmentNotFound {
+			t.Fatalf("misses = %#v", result.Misses)
+		}
+		if result.Misses[0].NextAction == nil || result.Misses[0].NextAction.Command != "dlexa dpd bien" {
+			t.Fatalf("next action = %#v", result.Misses[0].NextAction)
+		}
+	})
+
+	t.Run("excerpt miss", func(t *testing.T) {
+		result := model.LookupResult{Entries: []model.Entry{{
+			Headword: "bien",
+			Article: &model.Article{
+				Lemma: "bien",
+				Sections: []model.Section{{
+					Label:    "1.",
+					Fragment: "S1",
+					Blocks: []model.Block{{
+						Kind:      model.ArticleBlockKindParagraph,
+						Paragraph: &model.Paragraph{Markdown: "Uno"},
+					}},
+				}},
+			},
+		}}}
+		lookupReq := model.LookupRequest{Query: "bien", Format: "markdown", ArticleTarget: &model.ArticleTarget{Kind: model.ArticleTargetKindExcerpt, ExcerptQuery: "inexistente"}}
+
+		ok := ApplyArticleTargetResult(&result, lookupReq)
+		if ok {
+			t.Fatal("ApplyArticleTargetResult() = true, want false on miss")
+		}
+		if len(result.Misses) != 1 || result.Misses[0].Kind != model.LookupMissKindExcerptNotFound {
+			t.Fatalf("misses = %#v", result.Misses)
+		}
+		if result.Misses[0].NextAction == nil || result.Misses[0].NextAction.Command != "dlexa dpd bien" {
+			t.Fatalf("next action = %#v", result.Misses[0].NextAction)
+		}
+	})
 }

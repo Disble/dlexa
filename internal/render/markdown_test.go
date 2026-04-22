@@ -67,13 +67,13 @@ func spanningTableBlock(headers, rows [][]model.TableCell) model.Block {
 
 func sampleBienArticle() *model.Article {
 	sections := []model.Section{
-		{Label: "1.", Blocks: []model.Block{paragraphBlock("Como adverbio de modo significa 'correcta y adecuadamente': *Cierra bien la ventana, por favor*; 'satisfactoriamente': *No he dormido bien esta noche*. El comparativo es *mejor*. No debe usarse *más bien* como comparativo. Este uso incorrecto no debe confundirse con los usos correctos de la locución adverbial *más bien* (→ [6](bien#S1590507271213267522)).", model.Inline{Kind: model.InlineKindText, Text: "Como adverbio de modo significa "}, model.Inline{Kind: model.InlineKindGloss, Text: "'correcta y adecuadamente'"}, model.Inline{Kind: model.InlineKindText, Text: ": "}, model.Inline{Kind: model.InlineKindExample, Text: "Cierra bien la ventana, por favor"}, model.Inline{Kind: model.InlineKindText, Text: "; 'satisfactoriamente': "}, model.Inline{Kind: model.InlineKindExample, Text: "No he dormido bien esta noche"}, model.Inline{Kind: model.InlineKindText, Text: ". El comparativo es "}, model.Inline{Kind: model.InlineKindMention, Text: "mejor"}, model.Inline{Kind: model.InlineKindText, Text: ". No debe usarse "}, model.Inline{Kind: model.InlineKindMention, Text: "más bien"}, model.Inline{Kind: model.InlineKindText, Text: " como comparativo. Este uso incorrecto no debe confundirse con los usos correctos de la locución adverbial "}, model.Inline{Kind: model.InlineKindMention, Text: "más bien"}, model.Inline{Kind: model.InlineKindText, Text: " ("}, model.Inline{Kind: model.InlineKindReference, Text: "6", Target: "bien#S1590507271213267522"}, model.Inline{Kind: model.InlineKindText, Text: ")."})}},
-		{Label: "2.", Blocks: []model.Block{paragraphBlock("Antepuesto a un adjetivo o a otro adverbio, funciona como intensificador enfático, con valor equivalente a *muy*.", model.Inline{Kind: model.InlineKindText, Text: "Antepuesto a un adjetivo o a otro adverbio, funciona como intensificador enfático, con valor equivalente a "}, model.Inline{Kind: model.InlineKindEmphasis, Text: "muy"}, model.Inline{Kind: model.InlineKindText, Text: "."})}},
-		{Label: "3.", Blocks: []model.Block{paragraphBlock("Repetido ante dos o más elementos de una oración, señala distintas posibilidades.")}},
-		{Label: "4.", Blocks: []model.Block{paragraphBlock("Como adjetivo invariable significa 'de buena posición social'.")}},
-		{Label: "5.", Title: "bien que.", Blocks: []model.Block{paragraphBlock("Locución conjuntiva concesiva equivalente a 'aunque'. Con este mismo sentido, se emplea más frecuentemente la locución *si bien* (→ [7](bien#S1590507271244936818)).", model.Inline{Kind: model.InlineKindText, Text: "Locución conjuntiva concesiva equivalente a 'aunque'. Con este mismo sentido, se emplea más frecuentemente la locución "}, model.Inline{Kind: model.InlineKindMention, Text: "si bien"}, model.Inline{Kind: model.InlineKindText, Text: " ("}, model.Inline{Kind: model.InlineKindReference, Text: "7", Target: "bien#S1590507271244936818"}, model.Inline{Kind: model.InlineKindText, Text: ")."})}},
-		{Label: "6.", Title: "más bien.", Blocks: []model.Block{paragraphBlock("Locución adverbial que se usa con distintos valores:")}, Children: []model.Section{{Label: "a)", Blocks: []model.Block{paragraphBlock("Para introducir una rectificación o una matización.")}}, {Label: "b)", Blocks: []model.Block{paragraphBlock("Con el sentido de 'en cierto modo, de alguna manera'.")}}, {Label: "c)", Blocks: []model.Block{paragraphBlock("También significa 'mejor o preferentemente'.")}}}},
-		{Label: "7.", Title: "si bien.", Blocks: []model.Block{paragraphBlock("Locución conjuntiva concesiva equivalente a 'aunque'. Con este mismo sentido, se emplea también, aunque con menos frecuencia, la locución *bien que* (→ [5](bien#S1590507271206059324)).", model.Inline{Kind: model.InlineKindText, Text: "Locución conjuntiva concesiva equivalente a 'aunque'. Con este mismo sentido, se emplea también, aunque con menos frecuencia, la locución "}, model.Inline{Kind: model.InlineKindMention, Text: "bien que"}, model.Inline{Kind: model.InlineKindText, Text: " ("}, model.Inline{Kind: model.InlineKindReference, Text: "5", Target: "bien#S1590507271206059324"}, model.Inline{Kind: model.InlineKindText, Text: ")."})}},
+		{Label: "1.", Fragment: "S1590507271175634854", Blocks: []model.Block{paragraphBlock("Como adverbio de modo significa 'correcta y adecuadamente': *Cierra bien la ventana, por favor*; 'satisfactoriamente': *No he dormido bien esta noche*. El comparativo es *mejor*. No debe usarse *más bien* como comparativo. Este uso incorrecto no debe confundirse con los usos correctos de la locución adverbial *más bien* (→ [6](bien#S1590507271213267522)).", model.Inline{Kind: model.InlineKindText, Text: "Como adverbio de modo significa "}, model.Inline{Kind: model.InlineKindGloss, Text: "'correcta y adecuadamente'"}, model.Inline{Kind: model.InlineKindText, Text: ": "}, model.Inline{Kind: model.InlineKindExample, Text: "Cierra bien la ventana, por favor"}, model.Inline{Kind: model.InlineKindText, Text: "; 'satisfactoriamente': "}, model.Inline{Kind: model.InlineKindExample, Text: "No he dormido bien esta noche"}, model.Inline{Kind: model.InlineKindText, Text: ". El comparativo es "}, model.Inline{Kind: model.InlineKindMention, Text: "mejor"}, model.Inline{Kind: model.InlineKindText, Text: ". No debe usarse "}, model.Inline{Kind: model.InlineKindMention, Text: "más bien"}, model.Inline{Kind: model.InlineKindText, Text: " como comparativo. Este uso incorrecto no debe confundirse con los usos correctos de la locución adverbial "}, model.Inline{Kind: model.InlineKindMention, Text: "más bien"}, model.Inline{Kind: model.InlineKindText, Text: " ("}, model.Inline{Kind: model.InlineKindReference, Text: "6", Target: "bien#S1590507271213267522"}, model.Inline{Kind: model.InlineKindText, Text: ")."})}},
+		{Label: "2.", Fragment: "S1590507271183402286", Blocks: []model.Block{paragraphBlock("Antepuesto a un adjetivo o a otro adverbio, funciona como intensificador enfático, con valor equivalente a *muy*.", model.Inline{Kind: model.InlineKindText, Text: "Antepuesto a un adjetivo o a otro adverbio, funciona como intensificador enfático, con valor equivalente a "}, model.Inline{Kind: model.InlineKindEmphasis, Text: "muy"}, model.Inline{Kind: model.InlineKindText, Text: "."})}},
+		{Label: "3.", Fragment: "S1590507271189679982", Blocks: []model.Block{paragraphBlock("Repetido ante dos o más elementos de una oración, señala distintas posibilidades.")}},
+		{Label: "4.", Fragment: "S1590507271196180702", Blocks: []model.Block{paragraphBlock("Como adjetivo invariable significa 'de buena posición social'.")}},
+		{Label: "5.", Title: "bien que.", Fragment: "S1590507271206059324", Blocks: []model.Block{paragraphBlock("Locución conjuntiva concesiva equivalente a 'aunque'. Con este mismo sentido, se emplea más frecuentemente la locución *si bien* (→ [7](bien#S1590507271244936818)).", model.Inline{Kind: model.InlineKindText, Text: "Locución conjuntiva concesiva equivalente a 'aunque'. Con este mismo sentido, se emplea más frecuentemente la locución "}, model.Inline{Kind: model.InlineKindMention, Text: "si bien"}, model.Inline{Kind: model.InlineKindText, Text: " ("}, model.Inline{Kind: model.InlineKindReference, Text: "7", Target: "bien#S1590507271244936818"}, model.Inline{Kind: model.InlineKindText, Text: ")."})}},
+		{Label: "6.", Title: "más bien.", Fragment: "S1590507271213267522", Blocks: []model.Block{paragraphBlock("Locución adverbial que se usa con distintos valores:")}, Children: []model.Section{{Label: "a)", Fragment: "S1590507271221816918", Blocks: []model.Block{paragraphBlock("Para introducir una rectificación o una matización.")}}, {Label: "b)", Fragment: "S1590507271233341934", Blocks: []model.Block{paragraphBlock("Con el sentido de 'en cierto modo, de alguna manera'.")}}, {Label: "c)", Fragment: "S1590507271240024502", Blocks: []model.Block{paragraphBlock("También significa 'mejor o preferentemente'.")}}}},
+		{Label: "7.", Title: "si bien.", Fragment: "S1590507271244936818", Blocks: []model.Block{paragraphBlock("Locución conjuntiva concesiva equivalente a 'aunque'. Con este mismo sentido, se emplea también, aunque con menos frecuencia, la locución *bien que* (→ [5](bien#S1590507271206059324)).", model.Inline{Kind: model.InlineKindText, Text: "Locución conjuntiva concesiva equivalente a 'aunque'. Con este mismo sentido, se emplea también, aunque con menos frecuencia, la locución "}, model.Inline{Kind: model.InlineKindMention, Text: "bien que"}, model.Inline{Kind: model.InlineKindText, Text: " ("}, model.Inline{Kind: model.InlineKindReference, Text: "5", Target: "bien#S1590507271206059324"}, model.Inline{Kind: model.InlineKindText, Text: ")."})}},
 	}
 	for i := range sections {
 		sections[i].Paragraphs = paragraphsFromBlocks(sections[i].Blocks)
@@ -575,6 +575,73 @@ func TestMarkdownRendererRendersStructuredLookupMissGuidance(t *testing.T) {
 			}
 			assertMarkdownPayloadGuidance(t, string(payload), tt.mustHave, tt.mustNot)
 		})
+	}
+}
+
+func TestMarkdownRendererRendersDeepLinkFragmentOnlyWithFooter(t *testing.T) {
+	renderer := NewMarkdownRenderer()
+	payload, err := renderer.Render(context.Background(), model.LookupResult{
+		Request: model.LookupRequest{
+			Query:  "bien",
+			Format: "markdown",
+			ArticleTarget: &model.ArticleTarget{
+				Kind:     model.ArticleTargetKindDeepLink,
+				Fragment: "S1590507271213267522",
+			},
+		},
+		Entries: []model.Entry{{Headword: "bien", Article: &model.Article{Lemma: "bien", Sections: []model.Section{sampleBienArticle().Sections[5]}}}},
+	})
+	if err != nil {
+		t.Fatalf(testErrRender, err)
+	}
+	text := string(payload)
+	for _, want := range []string{
+		"6. más bien. Locución adverbial que se usa con distintos valores:",
+		"  a) Para introducir una rectificación o una matización.",
+		"  b) Con el sentido de 'en cierto modo, de alguna manera'.",
+		"  c) También significa 'mejor o preferentemente'.",
+		"Fragmento exacto del artículo. Para abrir la entrada completa: `dlexa dpd bien`",
+	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf(testPayloadMissing, want, text)
+		}
+	}
+	for _, forbidden := range []string{"# bien", testDictionary, "Source:", "URL:", "1. Como adverbio de modo significa"} {
+		if strings.Contains(text, forbidden) {
+			t.Fatalf("payload contains forbidden full-article boilerplate %q\n%s", forbidden, text)
+		}
+	}
+}
+
+func TestMarkdownRendererRendersExcerptSubsectionOnlyWithoutFooter(t *testing.T) {
+	renderer := NewMarkdownRenderer()
+	payload, err := renderer.Render(context.Background(), model.LookupResult{
+		Request: model.LookupRequest{
+			Query:  "bien",
+			Format: "markdown",
+			ArticleTarget: &model.ArticleTarget{
+				Kind:         model.ArticleTargetKindExcerpt,
+				ExcerptQuery: "si bien",
+			},
+		},
+		Entries: []model.Entry{{Headword: "bien", Article: &model.Article{Lemma: "bien", Sections: []model.Section{sampleBienArticle().Sections[4]}}}},
+	})
+	if err != nil {
+		t.Fatalf(testErrRender, err)
+	}
+	text := string(payload)
+	for _, want := range []string{
+		"5. bien que. Locución conjuntiva concesiva equivalente a 'aunque'.",
+		"[7](bien#S1590507271244936818)",
+	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf(testPayloadMissing, want, text)
+		}
+	}
+	for _, forbidden := range []string{"# bien", testDictionary, "Source:", "URL:", "Fragmento exacto del artículo.", "dlexa dpd bien", "1. Como adverbio de modo significa"} {
+		if strings.Contains(text, forbidden) {
+			t.Fatalf("payload contains forbidden excerpt boilerplate %q\n%s", forbidden, text)
+		}
 	}
 }
 

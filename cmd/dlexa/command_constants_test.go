@@ -24,7 +24,7 @@ func TestCommandConstants(t *testing.T) {
 		"duda-linguistica help":    {got: helpCommandDudaLinguistica, want: "dlexa duda-linguistica"},
 		"espanol-al-dia help":      {got: helpCommandEspanolAlDia, want: "dlexa espanol-al-dia"},
 		"root syntax":              {got: syntaxRoot, want: "dlexa <comando> [argumentos]"},
-		"dpd syntax":               {got: syntaxDPD, want: "dlexa dpd <termino>"},
+		"dpd syntax":               {got: syntaxDPD, want: "dlexa dpd <termino>[#fragmento] [--excerpt <texto>]"},
 		"dpd search syntax":        {got: syntaxDPDSearch, want: "dlexa dpd search <termino-de-busqueda>"},
 		"noticia syntax":           {got: syntaxNoticia, want: "dlexa noticia <slug>"},
 		"duda-linguistica syntax":  {got: syntaxDudaLinguistica, want: "dlexa duda-linguistica <slug>"},

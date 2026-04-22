@@ -69,6 +69,7 @@ type ParsedArticle struct {
 type ParsedSection struct {
 	Label      string
 	Title      string
+	Fragment   string
 	Blocks     []ParsedBlock
 	Paragraphs []ParsedParagraph
 	Children   []ParsedSection

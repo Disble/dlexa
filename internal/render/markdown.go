@@ -45,6 +45,12 @@ func (r *MarkdownRenderer) RenderResult(ctx context.Context, result model.Lookup
 	var builder strings.Builder
 
 	if areAllArticleEntries(result.Entries) {
+		if isDeepLinkResult(result) {
+			return r.renderDeepLinkMarkdown(result), nil
+		}
+		if isExcerptResult(result) {
+			return r.renderExcerptMarkdown(result), nil
+		}
 		return r.renderArticleGroupMarkdown(result), nil
 	}
 	if len(result.Entries) == 0 && len(result.Misses) > 0 {
@@ -80,6 +86,14 @@ func (r *MarkdownRenderer) RenderResult(ctx context.Context, result model.Lookup
 	}
 
 	return []byte(builder.String()), nil
+}
+
+func isDeepLinkResult(result model.LookupResult) bool {
+	return result.Request.ArticleTarget != nil && result.Request.ArticleTarget.Kind == model.ArticleTargetKindDeepLink
+}
+
+func isExcerptResult(result model.LookupResult) bool {
+	return result.Request.ArticleTarget != nil && result.Request.ArticleTarget.Kind == model.ArticleTargetKindExcerpt
 }
 
 func renderLookupMissMarkdown(result model.LookupResult) string {
@@ -145,6 +159,45 @@ func (r *MarkdownRenderer) renderArticleGroupMarkdown(result model.LookupResult)
 	}
 
 	return []byte(strings.TrimSpace(builder.String()) + "\n")
+}
+
+func (r *MarkdownRenderer) renderDeepLinkMarkdown(result model.LookupResult) []byte {
+	entry := result.Entries[0]
+	article := entry.Article
+	if article == nil || len(article.Sections) == 0 {
+		return []byte("")
+	}
+	sectionText := strings.TrimSpace(r.renderMarkdownSection(article.Sections[0], ""))
+	footer := strings.TrimSpace(renderDeepLinkFooter(result.Request.Query))
+	parts := make([]string, 0, 2)
+	if sectionText != "" {
+		parts = append(parts, sectionText)
+	}
+	if footer != "" {
+		parts = append(parts, footer)
+	}
+	return []byte(strings.TrimSpace(strings.Join(parts, "\n\n")) + "\n")
+}
+
+func (r *MarkdownRenderer) renderExcerptMarkdown(result model.LookupResult) []byte {
+	entry := result.Entries[0]
+	article := entry.Article
+	if article == nil || len(article.Sections) == 0 {
+		return []byte("")
+	}
+	sectionText := strings.TrimSpace(r.renderMarkdownSection(article.Sections[0], ""))
+	if sectionText == "" {
+		return []byte("")
+	}
+	return []byte(sectionText + "\n")
+}
+
+func renderDeepLinkFooter(query string) string {
+	trimmed := strings.TrimSpace(query)
+	if trimmed == "" {
+		return ""
+	}
+	return fmt.Sprintf("_Fragmento exacto del artículo. Para abrir la entrada completa: `dlexa dpd %s`_", trimmed)
 }
 
 func articleGroupHeading(result model.LookupResult) string {

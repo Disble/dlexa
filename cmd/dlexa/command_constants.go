@@ -12,7 +12,7 @@ const (
 	helpCommandEspanolAlDia    = "dlexa espanol-al-dia"
 
 	syntaxRoot            = "dlexa <comando> [argumentos]"
-	syntaxDPD             = "dlexa dpd <termino>"
+	syntaxDPD             = "dlexa dpd <termino>[#fragmento] [--excerpt <texto>]"
 	syntaxDPDSearch       = "dlexa dpd search <termino-de-busqueda>"
 	syntaxNoticia         = "dlexa noticia <slug>"
 	syntaxDudaLinguistica = "dlexa duda-linguistica <slug>"

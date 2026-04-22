@@ -70,10 +70,30 @@ const (
 
 // LookupRequest holds the parameters for a dictionary lookup query.
 type LookupRequest struct {
-	Query   string
-	Format  string
-	Sources []string
-	NoCache bool
+	Query         string         `json:"Query"`
+	Format        string         `json:"Format"`
+	Sources       []string       `json:"Sources"`
+	NoCache       bool           `json:"NoCache"`
+	ArticleTarget *ArticleTarget `json:"article_target,omitempty"`
+}
+
+// ArticleTargetKind classifies which slice of an article the lookup intends to open.
+type ArticleTargetKind string
+
+const (
+	// ArticleTargetKindFullArticle opens the full article for a lemma.
+	ArticleTargetKindFullArticle ArticleTargetKind = "full_article"
+	// ArticleTargetKindDeepLink opens one exact fragment inside the article.
+	ArticleTargetKindDeepLink ArticleTargetKind = "deep_link"
+	// ArticleTargetKindExcerpt asks for one useful subsection selected from the article.
+	ArticleTargetKindExcerpt ArticleTargetKind = "excerpt"
+)
+
+// ArticleTarget carries article-navigation intent beyond the base lemma query.
+type ArticleTarget struct {
+	Kind         ArticleTargetKind `json:"kind,omitempty"`
+	Fragment     string            `json:"fragment,omitempty"`
+	ExcerptQuery string            `json:"excerpt_query,omitempty"`
 }
 
 // LookupResult contains the aggregated entries, structured misses, and metadata
@@ -100,9 +120,15 @@ const (
 	LookupMissKindGenericNotFound LookupMissKind = "generic_not_found"
 	// LookupMissKindRelatedEntry marks a lookup miss with a native DPD related-entry suggestion.
 	LookupMissKindRelatedEntry LookupMissKind = "related_entry"
+	// LookupMissKindFragmentNotFound marks a miss where the article exists but the requested fragment does not.
+	LookupMissKindFragmentNotFound LookupMissKind = "fragment_not_found"
+	// LookupMissKindExcerptNotFound marks a miss where the article exists but no useful excerpt was found.
+	LookupMissKindExcerptNotFound LookupMissKind = "excerpt_not_found"
 
 	// LookupNextActionKindSearch marks an explicit recommendation to run the search command.
 	LookupNextActionKindSearch LookupNextActionKind = "search"
+	// LookupNextActionKindLookup marks an explicit recommendation to open a concrete lookup command.
+	LookupNextActionKindLookup LookupNextActionKind = "lookup"
 )
 
 // LookupMiss preserves format-neutral miss semantics across pipeline boundaries.
@@ -217,6 +243,7 @@ const (
 type Section struct {
 	Label      string
 	Title      string
+	Fragment   string `json:"-"`
 	Blocks     []Block
 	Paragraphs []Paragraph
 	Children   []Section

@@ -80,6 +80,12 @@ func assertBienArticleSections(t *testing.T, article ParsedArticle) {
 	if article.Sections[4].Title != "bien que." || article.Sections[5].Title != "más bien." || article.Sections[6].Title != "si bien." {
 		t.Fatalf("lexical titles = [%q %q %q], want bien que./más bien./si bien.", article.Sections[4].Title, article.Sections[5].Title, article.Sections[6].Title)
 	}
+	if article.Sections[5].Fragment != "S1590507271213267522" {
+		t.Fatalf("section 6 fragment = %q, want %q", article.Sections[5].Fragment, "S1590507271213267522")
+	}
+	if article.Sections[5].Children[0].Fragment != "S1590507271221816918" {
+		t.Fatalf("section 6.a fragment = %q, want %q", article.Sections[5].Children[0].Fragment, "S1590507271221816918")
+	}
 }
 
 func assertBienFirstParagraph(t *testing.T, article ParsedArticle) {

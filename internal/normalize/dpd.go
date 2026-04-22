@@ -128,6 +128,7 @@ func normalizeSections(input []parse.ParsedSection) []model.Section {
 		sections = append(sections, model.Section{
 			Label:      section.Label,
 			Title:      section.Title,
+			Fragment:   section.Fragment,
 			Blocks:     blocks,
 			Paragraphs: paragraphs,
 			Children:   children,

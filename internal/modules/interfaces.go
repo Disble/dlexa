@@ -12,11 +12,12 @@ const humanMaintenanceSuggestion = "Hace falta intervención humana de mantenimi
 
 // Request is the shared application-facing module contract.
 type Request struct {
-	Query   string
-	Format  string
-	NoCache bool
-	Args    []string
-	Sources []string
+	Query         string
+	Format        string
+	NoCache       bool
+	Args          []string
+	Sources       []string
+	ArticleTarget model.ArticleTarget
 }
 
 // Response is the shared application-facing module response contract.
@@ -72,13 +73,18 @@ func CacheState(hit bool) string {
 
 // NotFoundFallback creates a standard Level 2 fallback.
 func NotFoundFallback(moduleName, query, nextCommand string) *model.FallbackEnvelope {
+	return NotFoundFallbackWithSuggestion(moduleName, query, "Probá con `dlexa search <consulta>` para descubrir la ruta correcta.", nextCommand)
+}
+
+// NotFoundFallbackWithSuggestion creates a standard Level 2 fallback with a caller-defined suggestion.
+func NotFoundFallbackWithSuggestion(moduleName, query, suggestion, nextCommand string) *model.FallbackEnvelope {
 	return &model.FallbackEnvelope{
 		Kind:        model.FallbackKindNotFound,
 		Module:      moduleName,
 		Title:       query,
 		Query:       query,
 		Message:     "No se encontró contenido en este módulo.",
-		Suggestion:  "Probá con `dlexa search <consulta>` para descubrir la ruta correcta.",
+		Suggestion:  suggestion,
 		NextCommand: nextCommand,
 	}
 }

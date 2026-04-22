@@ -299,8 +299,8 @@ func sectionBlockAttrs(match []string) (tag, attrs, innerHTML string) {
 }
 
 // buildLabeledSection constructs a ParsedSection from a labeled paragraph match.
-func buildLabeledSection(label, cleanedHTML string) ParsedSection {
-	section := ParsedSection{Label: html.UnescapeString(strings.TrimSpace(label))}
+func buildLabeledSection(label, cleanedHTML, fragment string) ParsedSection {
+	section := ParsedSection{Label: html.UnescapeString(strings.TrimSpace(label)), Fragment: strings.TrimSpace(fragment)}
 	if title, ok := lexicalTitle(cleanedHTML); ok {
 		section.Title = title
 		return section
@@ -357,7 +357,7 @@ func parseArticleSections(articleHTML string) []ParsedSection {
 			continue
 		}
 
-		section := buildLabeledSection(label, cleanedHTML)
+		section := buildLabeledSection(label, cleanedHTML, extractAttribute(reEntryID, attrs))
 		if !routeSection(section, attrs, &parsedSections, &currentTop, &currentNested) {
 			return nil
 		}
