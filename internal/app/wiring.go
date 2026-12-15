@@ -156,8 +156,16 @@ func New(cli platform.CLI) *App {
 		parseengine.NewDPDSearchParser(),
 		normalize.NewDPDSearchNormalizer(),
 	)
+	gtgSearchFetcher := fetch.NewGTGSearchFetcher(runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.Timeout, runtimeConfig.DPD.UserAgent)
+	gtgSearchFetcher.Client = governedSearchClient(gtgSearchFetcher.Client)
+	gtgSearchProvider := searchsvc.NewEnginePipelineProvider(
+		model.SourceDescriptor{Name: "gtg", DisplayName: "Glosario de términos gramaticales", Kind: "remote-json", Priority: 1, Cacheable: true},
+		gtgSearchFetcher,
+		parseengine.NewDPDSearchParser(),
+		normalize.NewGTGSearchNormalizer(),
+	)
 	defaultSearchProvider := defaultSearchProvider(runtimeConfig.Search.DefaultProviders)
-	searchRegistry := searchsvc.NewStaticRegistry(defaultSearchProvider, searchProvider, dpdSearchProvider)
+	searchRegistry := searchsvc.NewStaticRegistry(defaultSearchProvider, searchProvider, dpdSearchProvider, gtgSearchProvider)
 	searchPlanner := searchsvc.NewProviderAwarePlanner(searchsvc.NewIdentityStrategy("search"), searchsvc.NewDPDFirstTokenStrategy())
 	searchService := searchsvc.NewService(searchRegistry, searchPlanner, searchCacheStore, runtimeConfig.Search.MaxConcurrent, defaultSearchProvider)
 	rendererRegistry := render.NewRegistry(

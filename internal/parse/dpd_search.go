@@ -32,7 +32,7 @@ func (p *DPDSearchParser) Parse(ctx context.Context, descriptor model.SourceDesc
 	_ = ctx
 	var rawItems []string
 	if err := json.Unmarshal(document.Body, &rawItems); err != nil {
-		return nil, nil, model.NewProblemError(model.Problem{Code: model.ProblemCodeDPDSearchParseFailed, Message: fmt.Sprintf("decode DPD entry search payload: %v", err), Source: descriptor.Name, Severity: model.ProblemSeverityError}, err)
+		return nil, nil, model.NewProblemError(model.Problem{Code: model.ProblemCodeDPDSearchParseFailed, Message: fmt.Sprintf("decode %s entry search payload: %v", strings.ToUpper(descriptor.Name), err), Source: descriptor.Name, Severity: model.ProblemSeverityError}, err)
 	}
 
 	records := make([]ParsedSearchRecord, 0, len(rawItems))
@@ -45,7 +45,7 @@ func (p *DPDSearchParser) Parse(ctx context.Context, descriptor model.SourceDesc
 	}
 
 	if len(rawItems) > 0 && len(records) == 0 {
-		return nil, nil, model.NewProblemError(model.Problem{Code: model.ProblemCodeDPDSearchParseFailed, Message: "DPD entry search payload contained no usable display|article_key records", Source: descriptor.Name, Severity: model.ProblemSeverityError}, nil)
+		return nil, nil, model.NewProblemError(model.Problem{Code: model.ProblemCodeDPDSearchParseFailed, Message: strings.ToUpper(descriptor.Name) + " entry search payload contained no usable display|article_key records", Source: descriptor.Name, Severity: model.ProblemSeverityError}, nil)
 	}
 
 	return records, nil, nil

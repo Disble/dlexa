@@ -61,7 +61,7 @@ func enrichCandidate(query string, candidate model.SearchCandidate) model.Search
 	candidate.Module = moduleName
 	candidate.ID = id
 	candidate.NextCommand = nextCommand
-	candidate.Deferred = moduleName != moduleDPD && moduleName != moduleEspanolAlDia && moduleName != moduleDudaLinguistica && moduleName != moduleNoticia && moduleName != moduleUnknown
+	candidate.Deferred = moduleName != moduleDPD && moduleName != moduleGTG && moduleName != moduleEspanolAlDia && moduleName != moduleDudaLinguistica && moduleName != moduleNoticia && moduleName != moduleUnknown
 	if strings.TrimSpace(candidate.SourceHint) == "" {
 		candidate.SourceHint = firstNonEmpty(candidate.SourceHint, sourceRAEDefault)
 	}
@@ -91,6 +91,9 @@ func classifyCandidate(candidate model.SearchCandidate) string {
 	if strings.Contains(url, "/dpd/") {
 		return classificationDPDEntry
 	}
+	if gtgEntrySlug(url) != "" {
+		return classificationGTGEntry
+	}
 	if candidate.ArticleKey != "" {
 		return classificationDPDEntry
 	}
@@ -104,14 +107,16 @@ func isRescuedNoticia(candidate model.SearchCandidate) bool {
 
 func candidateRankScore(query string, candidate model.SearchCandidate) int {
 	score := classificationRank(candidate.Classification) * 100
-	if strings.TrimSpace(candidate.ArticleKey) != "" {
+	isGTGEntry := candidate.Classification == classificationGTGEntry
+	if isGTGEntry || strings.TrimSpace(candidate.ArticleKey) != "" {
 		score += 20
 	}
 	score += queryAffinityScore(query, candidate)
 	if strings.TrimSpace(candidate.Snippet) != "" {
 		score += 10
 	}
-	if strings.TrimSpace(candidate.URL) != "" {
+	// The URL is the key of a GTG entry, not extra evidence: it must tie with a DPD index hit.
+	if !isGTGEntry && strings.TrimSpace(candidate.URL) != "" {
 		score++
 	}
 	return score
@@ -174,7 +179,7 @@ func tokenizeNormalized(s string) []string {
 
 func classificationRank(classification string) int {
 	switch strings.TrimSpace(classification) {
-	case classificationDPDEntry:
+	case classificationDPDEntry, classificationGTGEntry:
 		return 4
 	case classificationFAQ:
 		return 3

@@ -17,6 +17,9 @@ func mapURLToCommand(query string, candidate model.SearchCandidate) (string, str
 	if err != nil || parsed.Path == "" {
 		return moduleUnknown, strings.TrimSpace(candidate.ArticleKey), fmt.Sprintf(searchCommandFmt, strings.TrimSpace(query))
 	}
+	if slug := gtgEntrySlug(candidate.URL); slug != "" {
+		return moduleGTG, slug, fmt.Sprintf("dlexa gtg %s", slug)
+	}
 	cleanPath := strings.Trim(strings.TrimSpace(parsed.Path), "/")
 	segments := strings.Split(cleanPath, "/")
 	if len(segments) < 2 {
@@ -33,4 +36,18 @@ func mapURLToCommand(query string, candidate model.SearchCandidate) (string, str
 	default:
 		return moduleUnknown, slug, fmt.Sprintf(searchCommandFmt, strings.TrimSpace(query))
 	}
+}
+
+// gtgEntrySlug returns the entry slug of a /gtg/<slug> URL, or "" for any other page,
+// including the documents published under /gtg/docs/.
+func gtgEntrySlug(rawURL string) string {
+	parsed, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return ""
+	}
+	segments := strings.Split(strings.Trim(parsed.Path, "/"), "/")
+	if len(segments) != 2 || segments[0] != moduleGTG {
+		return ""
+	}
+	return segments[1]
 }

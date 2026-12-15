@@ -4,8 +4,10 @@ const (
 	classificationFAQ               = "faq"
 	classificationLinguisticArticle = "linguistic-article"
 	classificationDPDEntry          = "dpd-entry"
+	classificationGTGEntry          = "gtg-entry"
 
 	moduleDPD             = "dpd"
+	moduleGTG             = "gtg"
 	moduleEspanolAlDia    = "espanol-al-dia"
 	moduleDudaLinguistica = "duda-linguistica"
 	moduleNoticia         = "noticia"

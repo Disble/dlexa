@@ -7,6 +7,7 @@ import (
 	"os"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Disble/dlexa/internal/config"
@@ -68,6 +69,51 @@ func TestGTGLookupRendersEntryThroughProductionWiring(t *testing.T) {
 	} {
 		if !strings.Contains(output, want) {
 			t.Errorf("output misses %q:\n%s", want, output)
+		}
+	}
+}
+
+func TestFederatedSearchQueriesTheGTGWithDPDPriority(t *testing.T) {
+	cli := &fakeCLI{}
+	application := New(cli)
+	_, registry := requireSearchServiceAndRegistry(t, application)
+	payloads := map[string]string{"dpd": `[]`, "gtg": `["complemento directo|complemento directo"]`}
+	requested := map[string]string{}
+	priorities := map[string]int{}
+	var mu sync.Mutex
+	for _, registered := range registry.Providers() {
+		provider := requireSearchPipelineProvider(t, registered, "search")
+		name := provider.Descriptor().Name
+		priorities[name] = provider.Descriptor().Priority
+		client := doerFunc(func(req *http.Request) (*http.Response, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			requested[name] = req.URL.String()
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(payloads[name])), Request: req}, nil
+		})
+		switch fetcher := provider.FetcherForTesting().(type) {
+		case *fetch.DPDSearchFetcher:
+			if _, ok := fetcher.Client.(*fetch.GovernedDoer); !ok {
+				t.Errorf("%s client = %T, want governed", name, fetcher.Client)
+			}
+			fetcher.Client = client
+		case *fetch.LiveSearchFetcher:
+			fetcher.Client = client
+		}
+	}
+
+	if err := application.ExecuteModule(context.Background(), "search", modules.Request{Query: "complemento directo", Format: "markdown", NoCache: true}); err != nil {
+		t.Fatalf(errExecuteModule, err)
+	}
+	if priorities["gtg"] != priorities["dpd"] || priorities["gtg"] >= priorities["search"] {
+		t.Errorf("priorities = %v, want gtg tied with dpd above search", priorities)
+	}
+	if want := "https://www.rae.es/gtg/srv/keys?q=complemento+directo"; requested["gtg"] != want {
+		t.Errorf("gtg request = %q, want %q", requested["gtg"], want)
+	}
+	for _, want := range []string{"clasificación: gtg-entry", "fuente: Glosario de términos gramaticales", "ver_contenido: `dlexa gtg complemento-directo`"} {
+		if !strings.Contains(cli.stdout.String(), want) {
+			t.Errorf("output misses %q:\n%s", want, cli.stdout.String())
 		}
 	}
 }

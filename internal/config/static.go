@@ -38,7 +38,7 @@ func DefaultRuntimeConfig() RuntimeConfig {
 			UserAgent: DefaultDPDUserAgent,
 		},
 		Search: SearchConfig{
-			DefaultProviders: []string{"search", "dpd"},
+			DefaultProviders: []string{"search", "dpd", "gtg"},
 			MaxConcurrent:    DefaultSearchMaxConcurrent,
 			Governance: SearchGovernanceConfig{
 				CooldownBase:      DefaultSearchCooldownBase,

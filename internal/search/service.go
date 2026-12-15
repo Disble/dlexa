@@ -267,36 +267,30 @@ func providerOutcomeUseful(outcome providerOutcome) bool {
 	return len(outcome.result.Candidates) > 0
 }
 
+// collectPlannedOutcomes runs the plans concurrently and returns their outcomes by priority.
+// Providers with the same priority keep their plan order, whichever answers first.
 func (s *Service) collectPlannedOutcomes(ctx context.Context, plans []ProviderPlan) []providerOutcome {
-	outcomes := make(chan providerOutcome, len(plans))
+	collected := make([]providerOutcome, len(plans))
 	sem := make(chan struct{}, s.maxConcurrent)
 	var wg sync.WaitGroup
 
-	for _, plan := range plans {
-		plan := plan
+	for idx, plan := range plans {
+		idx, plan := idx, plan
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			select {
 			case sem <- struct{}{}:
 			case <-ctx.Done():
-				outcomes <- providerOutcome{provider: plan.Provider, err: ctx.Err()}
+				collected[idx] = providerOutcome{provider: plan.Provider, err: ctx.Err()}
 				return
 			}
 			defer func() { <-sem }()
-			outcomes <- s.searchProviderPlan(ctx, plan)
+			collected[idx] = s.searchProviderPlan(ctx, plan)
 		}()
 	}
+	wg.Wait()
 
-	go func() {
-		wg.Wait()
-		close(outcomes)
-	}()
-
-	collected := make([]providerOutcome, 0, len(plans))
-	for outcome := range outcomes {
-		collected = append(collected, outcome)
-	}
 	sort.SliceStable(collected, func(i, j int) bool {
 		return collected[i].provider.Descriptor().Priority < collected[j].provider.Descriptor().Priority
 	})

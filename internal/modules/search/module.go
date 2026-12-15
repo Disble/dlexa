@@ -14,6 +14,7 @@ const (
 	moduleName          = "search"
 	generalSearchSource = "búsqueda general RAE"
 	dpdSearchSource     = "Diccionario panhispánico de dudas"
+	gtgSearchSource     = "Glosario de términos gramaticales"
 )
 
 // Module adapts semantic search to the shared module contract.
@@ -81,6 +82,8 @@ func sourceDisplayLabel(source string) string {
 	switch strings.TrimSpace(source) {
 	case "dpd":
 		return dpdSearchSource
+	case "gtg":
+		return gtgSearchSource
 	case "search":
 		return generalSearchSource
 	default:

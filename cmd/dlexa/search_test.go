@@ -31,6 +31,7 @@ var validateSourcesCases = []validateSourcesCase{
 	{name: "dpd source", input: []string{"dpd"}},
 	{name: "search source", input: []string{"search"}},
 	{name: "dpd and search sources", input: []string{"dpd", "search"}},
+	{name: "gtg source", input: []string{"gtg"}},
 	{name: "unknown source", input: []string{"unknown"}, wantErr: true, wantErrSub: "unknown"},
 	{name: "mixed known and bad source", input: []string{"dpd", "bad"}, wantErr: true, wantErrSub: "bad"},
 }

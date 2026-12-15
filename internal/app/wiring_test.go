@@ -58,11 +58,11 @@ func TestNewWiresSearchModuleToLiveSearchAdapters(t *testing.T) {
 	application := New(&fakeCLI{})
 	service, registry := requireSearchServiceAndRegistry(t, application)
 	providers := registry.Providers()
-	if len(providers) != 2 {
-		t.Fatalf("providers len = %d, want 2", len(providers))
+	if len(providers) != 3 {
+		t.Fatalf("providers len = %d, want 3", len(providers))
 	}
 	provider := requireSearchPipelineProvider(t, providers[0], "provider")
-	secondary := requireSearchPipelineProvider(t, providers[1], "second provider")
+	secondary := requireSearchPipelineProvider(t, providers[2], "general provider")
 	assertDPDSearchPipelineProvider(t, provider)
 	assertLiveSearchPipelineProvider(t, secondary)
 	assertSearchModuleRuntimeConfig(t, service, registry)

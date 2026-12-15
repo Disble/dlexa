@@ -48,3 +48,10 @@ func TestGTGFetcherClassifiesNotFound(t *testing.T) {
 	document, err := fetcher.Fetch(context.Background(), Request{Query: "inexistente", Source: model.SourceDescriptor{Name: "gtg"}})
 	assertFetchProblem(t, err, document, &model.Problem{Code: model.ProblemCodeArticleNotFound, Message: "article not found for \"inexistente\"", Source: "gtg", Severity: model.ProblemSeverityError})
 }
+
+func TestEntrySearchFetcherNamesTheGTGInProblems(t *testing.T) {
+	fetcher := NewDPDSearchFetcher("https://example.invalid/gtg", time.Second, testUserAgent)
+	fetcher.Client = httpResponse(http.StatusTooManyRequests, "slow down")
+	document, err := fetcher.Fetch(context.Background(), Request{Query: "adverbio", Source: model.SourceDescriptor{Name: "gtg"}})
+	assertFetchProblem(t, err, document, &model.Problem{Code: model.ProblemCodeDPDSearchRateLimited, Message: "GTG entry search was rate-limited by upstream (status 429)", Source: "gtg", Severity: model.ProblemSeverityError})
+}
