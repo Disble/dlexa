@@ -1,0 +1,70 @@
+package normalize
+
+import (
+	"context"
+	"net/url"
+	"strings"
+
+	"github.com/Disble/dlexa/internal/model"
+	"github.com/Disble/dlexa/internal/parse"
+)
+
+const gtgCommandPrefix = "dlexa gtg "
+
+// GTGNormalizer converts parsed GTG entries into lookup entries.
+type GTGNormalizer struct{}
+
+// NewGTGNormalizer returns a new normalizer for GTG entries.
+func NewGTGNormalizer() *GTGNormalizer {
+	return &GTGNormalizer{}
+}
+
+// Normalize maps GTG links to commands and converts the entries into canonical lookup entries.
+func (n *GTGNormalizer) Normalize(ctx context.Context, descriptor model.SourceDescriptor, result parse.Result) (Result, error) {
+	_ = ctx
+	entries := make([]model.Entry, 0, len(result.Articles))
+	for _, article := range result.Articles {
+		resolveGTGSectionReferences(article.Sections)
+		entries = append(entries, normalizeArticleEntry(descriptor, article))
+	}
+	return Result{Entries: entries}, nil
+}
+
+func resolveGTGSectionReferences(sections []parse.ParsedSection) {
+	for _, section := range sections {
+		for _, block := range section.Blocks {
+			if block.Paragraph != nil {
+				resolveGTGReferences(block.Paragraph.Inlines)
+			}
+		}
+		resolveGTGSectionReferences(section.Children)
+	}
+}
+
+// resolveGTGReferences turns links to other entries into commands. Every other link,
+// such as signed grammar URLs or diagram anchors, keeps only its text.
+func resolveGTGReferences(inlines []model.Inline) {
+	for idx := range inlines {
+		if inlines[idx].Kind != model.InlineKindReference {
+			resolveGTGReferences(inlines[idx].Children)
+			continue
+		}
+		if slug := gtgSlugFromHref(inlines[idx].Target); slug != "" {
+			inlines[idx].Target = gtgCommandPrefix + slug
+			continue
+		}
+		inlines[idx] = model.Inline{Kind: model.InlineKindText, Text: inlines[idx].Text}
+	}
+}
+
+func gtgSlugFromHref(href string) string {
+	parsed, err := url.Parse(strings.TrimSpace(href))
+	if err != nil || parsed.Fragment != "" {
+		return ""
+	}
+	slug, ok := strings.CutPrefix(strings.Trim(parsed.Path, "/"), "gtg/")
+	if !ok || strings.Contains(slug, "/") {
+		return ""
+	}
+	return slug
+}

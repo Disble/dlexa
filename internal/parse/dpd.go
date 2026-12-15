@@ -685,6 +685,10 @@ func parseSupportedOpenTag(tag, remaining string) (model.Inline, string, bool) {
 			return model.Inline{}, "", false
 		}
 		return inline, "span", true
+	case strings.HasPrefix(lower, "<u ") || lower == "<u>":
+		inline.Kind = model.InlineKindStrong
+		inline.Variant = model.InlineVariantUnderline
+		return inline, "u", true
 	case strings.HasPrefix(lower, "<dfn"):
 		inline.Kind = model.InlineKindBracketDefinition
 		return inline, "dfn", true
@@ -767,7 +771,7 @@ func needsInlineTextSpace(current, next string) bool {
 	if (unicode.IsLetter(last) && unicode.IsDigit(first)) || (unicode.IsDigit(last) && unicode.IsLetter(first)) {
 		return false
 	}
-	if strings.ContainsRune("([{«", last) || strings.ContainsRune(")]},.;:!?»", first) {
+	if strings.ContainsRune("([{«¡¿", last) || strings.ContainsRune(")]},.;:!?»", first) {
 		return false
 	}
 	return true
@@ -810,6 +814,9 @@ var semanticSpanAllowed = map[string]bool{
 	"</em>":                       true,
 	"<i>":                         true,
 	"</i>":                        true,
+	"<u>":                         true,
+	"<u class=\"r\">":             true,
+	"</u>":                        true,
 	"<sup>":                       true,
 	"</sup>":                      true,
 	"<span class=\"ejemplo\">":    true,

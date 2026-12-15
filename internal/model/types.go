@@ -48,6 +48,12 @@ const (
 	InlineKindCorrection     = "correction"
 	InlineKindReference      = "reference"
 	InlineKindEmphasis       = "emphasis"
+	InlineKindStrong         = "strong"
+
+	// InlineVariantUnderline marks the word an example is about.
+	InlineVariantUnderline = "underline"
+	// InlineVariantDefinedTerm marks a term defined inside another entry.
+	InlineVariantDefinedTerm = "defined_term"
 
 	// DPD Signs - VALIDATED (real HTML evidence)
 	InlineKindDigitalEdition       = "digital_edition"       // @ sign in <sup>@</sup>
