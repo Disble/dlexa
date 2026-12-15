@@ -15,7 +15,7 @@ var gtgDescriptor = model.SourceDescriptor{Name: "gtg"}
 // gtgSyntheticPage wraps entry markup that no saved page covers yet. Its classes come
 // from the site's stylesheet and its content from the official sample of GTG entries.
 func gtgSyntheticPage(entry string) string {
-	return `<div class="bloque-txt" id="resultados">` + entry + `<div class="esquemas"></div><div class="tablas"></div></div>`
+	return `<div class="bloque-txt" id="resultados">` + entry + `<div class='esquemas'></div><div class='tablas'></div></div>`
 }
 
 func parseGTG(t *testing.T, body string) []ParsedArticle {
@@ -86,7 +86,7 @@ func TestGTGParserExtractsSavedEntry(t *testing.T) {
 }
 
 func TestGTGParserMarksUnderlineAndDefinedTermsAsStrong(t *testing.T) {
-	page := gtgSyntheticPage(`<h1 class="entrada" stars="1">función semántica</h1>
+	page := gtgSyntheticPage(`<h1 class='entrada' stars='1'>función semántica</h1>
 <p class="ejemplos">Ejemplos: <i>El avión volaba <u class="r">bajo</u></i>.</p>
 <p class="main">La función de <dfn id="receptor">receptor</dfn>.</p>`)
 	sections := parseGTG(t, page)[0].Sections
@@ -107,7 +107,7 @@ func TestGTGParserReadsEveryLabelledFieldAndLevel(t *testing.T) {
 		{"familialex", "Familia léxica"}, {"esquema", "Esquema"}, {"tabla", "Tabla"}, {"referencias", "Referencias"},
 	}
 	var entry strings.Builder
-	entry.WriteString(`<h1 stars="3" class="entrada">adverbio</h1>`)
+	entry.WriteString(`<h1 stars='3' class='entrada'>adverbio</h1>`)
 	want := make([]string, 0, len(fields)+1)
 	want = append(want, "Nivel:")
 	for _, field := range fields {
@@ -122,7 +122,7 @@ func TestGTGParserReadsEveryLabelledFieldAndLevel(t *testing.T) {
 }
 
 func TestGTGParserNestsFieldsUnderNumberedSenses(t *testing.T) {
-	page := gtgSyntheticPage(`<h1 class="entrada" stars="2">paradigma</h1>
+	page := gtgSyntheticPage(`<h1 class='entrada' stars='2'>paradigma</h1>
 <p class="familialex">Familia: paradigmático.</p>
 <div class="sense" n="1."><p class="relacionados">Relacionados: categoría léxica</p><p class="main">Primera.</p><p class="main">Sigue.</p></div>
 <div class="sense" n="2"><p class="main">Segunda.</p><section class="infoCompl"><p class="tit7">Información complementaria</p><p class="adic">Nota.</p></section></div>`)
@@ -136,8 +136,9 @@ func TestGTGParserNestsFieldsUnderNumberedSenses(t *testing.T) {
 }
 
 func TestGTGParserKeepsRedirectEntriesAndHomonyms(t *testing.T) {
-	articles := parseGTG(t, gtgSyntheticPage(`<h1 class="entrada">papel temático</h1><div>&gt; <a class="lnk.vers" href="/gtg/función-semántica">función semántica</a>.</div>
-<h1 class="entrada">tema<sup>3</sup></h1><p>V. en <a class="lnk.vers" href="/gtg/función-semántica">función semántica</a>.</p>`))
+	articles := parseGTG(t, gtgSyntheticPage(`<h1 class='entrada'>papel temático</h1><?xml version="1.0"?>
+<div>&gt; <a class="lnk.vers" href="/gtg/función-semántica">función semántica</a>.</div>
+<h1 class='entrada'>tema<sup>3</sup></h1><p>V. en <a class="lnk.vers" href="/gtg/función-semántica">función semántica</a>.</p>`))
 	if len(articles) != 2 {
 		t.Fatalf("articles = %d, want 2", len(articles))
 	}
@@ -152,8 +153,9 @@ func TestGTGParserKeepsRedirectEntriesAndHomonyms(t *testing.T) {
 func TestGTGParserClassifiesPagesWithoutEntry(t *testing.T) {
 	tests := []struct{ name, body, code string }{
 		{"results block without headword", gtgSyntheticPage("<p>Sin resultados.</p>"), model.ProblemCodeArticleNotFound},
+		{"results block with an unknown headword markup", gtgSyntheticPage("<h1 class='lema'>adverbio</h1><p>Texto.</p>"), model.ProblemCodeArticleExtractFailed},
 		{"unrelated page", "<html><h1>Mantenimiento</h1></html>", model.ProblemCodeArticleExtractFailed},
-		{"headword without content", gtgSyntheticPage(`<h1 class="entrada">vacía</h1><div> </div>`), model.ProblemCodeArticleExtractFailed},
+		{"headword without content", gtgSyntheticPage(`<h1 class='entrada'>vacía</h1><div> </div>`), model.ProblemCodeArticleExtractFailed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -17,15 +17,15 @@ const (
 )
 
 var (
-	reGTGHeadword = regexp.MustCompile(`(?is)<h1\b([^>]*\bclass="entrada"[^>]*)>(.*?)</h1>`)
-	reGTGLevel    = regexp.MustCompile(`(?i)\bstars="([1-3])"`)
-	reGTGEntryEnd = regexp.MustCompile(`(?i)<div class="(?:esquemas|tablas|compartir)"|<p class="o"`)
-	reGTGToken    = regexp.MustCompile(`(?is)<div\b[^>]*\bclass="sense"[^>]*>|<section\b[^>]*\bclass="infoCompl"[^>]*>|</section>|<p\b[^>]*>.*?</p>`)
-	reGTGSense    = regexp.MustCompile(`(?i)\bn="([^"]*)"`)
+	reGTGHeadword = regexp.MustCompile(`(?is)<h1\b([^>]*\bclass=["']entrada["'][^>]*)>(.*?)</h1>`)
+	reGTGLevel    = regexp.MustCompile(`(?i)\bstars=["']([1-3])["']`)
+	reGTGEntryEnd = regexp.MustCompile(`(?i)<div class=["'](?:esquemas|tablas|compartir)["']|<p class=["']o["']`)
+	reGTGToken    = regexp.MustCompile(`(?is)<div\b[^>]*\bclass=["']sense["'][^>]*>|<section\b[^>]*\bclass=["']infoCompl["'][^>]*>|</section>|<p\b[^>]*>.*?</p>`)
+	reGTGSense    = regexp.MustCompile(`(?i)\bn=["']([^"']*)["']`)
 	reGTGBlock    = regexp.MustCompile(`(?is)^<p\b([^>]*)>(.*)</p>$`)
-	reGTGClass    = regexp.MustCompile(`(?i)\bclass="([^"]*)"`)
+	reGTGClass    = regexp.MustCompile(`(?i)\bclass=["']([^"']*)["']`)
 	reGTGDefined  = regexp.MustCompile(`(?i)<dfn\b[^>]*>`)
-	reGTGCitation = regexp.MustCompile(`(?is)<p class="o">(.*?)</p>`)
+	reGTGCitation = regexp.MustCompile(`(?is)<p class=["']o["']>(.*?)(?:</p>|<div\b)`)
 	reGTGEdition  = regexp.MustCompile(`\[(versión[^\]]*)\]`)
 	reGTGConsult  = regexp.MustCompile(`<(https?://[^>]+)>\s*\[(\d{4}-\d{2}-\d{2})\]`)
 
@@ -52,7 +52,8 @@ func (p *GTGParser) Parse(ctx context.Context, descriptor model.SourceDescriptor
 	body := string(document.Body)
 	heads := reGTGHeadword.FindAllStringSubmatchIndex(body, -1)
 	if len(heads) == 0 {
-		if strings.Contains(body, gtgResultsMarker) {
+		_, results, hasResults := strings.Cut(body, gtgResultsMarker)
+		if hasResults && !strings.Contains(strings.ToLower(results), "<h1") {
 			return Result{}, nil, gtgProblem(model.ProblemCodeArticleNotFound, "gtg page has no entry", descriptor)
 		}
 		return Result{}, nil, gtgProblem(model.ProblemCodeArticleExtractFailed, "extract gtg entry", descriptor)

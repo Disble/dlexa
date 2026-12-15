@@ -26,8 +26,9 @@ func TestModuleLooksUpTheGTGSource(t *testing.T) {
 }
 
 func TestModuleMapsMissingEntryIntoNotFoundFallback(t *testing.T) {
-	notFound := model.NewProblemError(model.Problem{Code: model.ProblemCodeArticleNotFound, Message: "article not found", Source: "gtg", Severity: model.ProblemSeverityError}, nil)
-	module := New(&modtest.LookupStub{Err: notFound}, &modtest.RenderersStub{RendererValue: &modtest.RendererStub{}})
+	// The lookup service reports a source failure inside the result, not as an error.
+	notFound := model.Problem{Code: model.ProblemCodeArticleNotFound, Message: "article not found", Source: "gtg", Severity: model.ProblemSeverityError}
+	module := New(&modtest.LookupStub{Result: model.LookupResult{Problems: []model.Problem{notFound}}}, &modtest.RenderersStub{RendererValue: &modtest.RendererStub{}})
 
 	response, err := module.Execute(context.Background(), modules.Request{Query: "inexistente", Format: "markdown"})
 	if err != nil {

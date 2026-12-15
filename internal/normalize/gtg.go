@@ -24,32 +24,32 @@ func (n *GTGNormalizer) Normalize(ctx context.Context, descriptor model.SourceDe
 	_ = ctx
 	entries := make([]model.Entry, 0, len(result.Articles))
 	for _, article := range result.Articles {
-		resolveGTGSectionReferences(article.Sections)
+		resolveGTGSectionReferences(article.Sections, article.CanonicalURL)
 		entries = append(entries, normalizeArticleEntry(descriptor, article))
 	}
 	return Result{Entries: entries}, nil
 }
 
-func resolveGTGSectionReferences(sections []parse.ParsedSection) {
+func resolveGTGSectionReferences(sections []parse.ParsedSection, pageURL string) {
 	for _, section := range sections {
 		for _, block := range section.Blocks {
 			if block.Paragraph != nil {
-				resolveGTGReferences(block.Paragraph.Inlines)
+				resolveGTGReferences(block.Paragraph.Inlines, pageURL)
 			}
 		}
-		resolveGTGSectionReferences(section.Children)
+		resolveGTGSectionReferences(section.Children, pageURL)
 	}
 }
 
 // resolveGTGReferences turns links to other entries into commands. Every other link,
 // such as signed grammar URLs or diagram anchors, keeps only its text.
-func resolveGTGReferences(inlines []model.Inline) {
+func resolveGTGReferences(inlines []model.Inline, pageURL string) {
 	for idx := range inlines {
 		if inlines[idx].Kind != model.InlineKindReference {
-			resolveGTGReferences(inlines[idx].Children)
+			resolveGTGReferences(inlines[idx].Children, pageURL)
 			continue
 		}
-		if slug := gtgSlugFromHref(inlines[idx].Target); slug != "" {
+		if slug := gtgSlugFromHref(pageURL, inlines[idx].Target); slug != "" {
 			inlines[idx].Target = gtgCommandPrefix + slug
 			continue
 		}
@@ -57,8 +57,13 @@ func resolveGTGReferences(inlines []model.Inline) {
 	}
 }
 
-func gtgSlugFromHref(href string) string {
-	parsed, err := url.Parse(strings.TrimSpace(href))
+// gtgSlugFromHref resolves an href against its page, because GTG links entries as "oración-compuesta".
+func gtgSlugFromHref(pageURL, href string) string {
+	base, err := url.Parse(pageURL)
+	if err != nil {
+		return ""
+	}
+	parsed, err := base.Parse(strings.TrimSpace(href))
 	if err != nil || parsed.Fragment != "" {
 		return ""
 	}

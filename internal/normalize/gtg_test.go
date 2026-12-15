@@ -60,8 +60,8 @@ func TestGTGNormalizerTurnsEntryReferencesIntoCommands(t *testing.T) {
 
 func TestGTGNormalizerOnlyMapsEntryLinks(t *testing.T) {
 	page := bytes.ReplaceAll([]byte(`<div id="resultados"><h1 class="entrada">x</h1><p class="main">LINK fin</p></div>`), []byte("LINK"),
-		[]byte(`<a class="lnk.vers" href="/gtg/per%C3%ADodo">período</a>, <a class="lnk.esq" href="/gtg/x#ESQ.9">esquema 9</a>, <a href="/gtg/docs/GTG_tablas_web.pdf">tablas</a> y <a href="/dpd/solo">solo</a>`))
-	want := "→ [período](dlexa gtg período), esquema 9, tablas y solo fin"
+		[]byte(`<a class="lnk.vers" href="per&#xED;odo">período</a>, <a class="lnk.vers" href="/gtg/palabra">palabra</a>, <a class="lnk.esq" href="#ESQ.8">esquema 8</a>, <a class="lnk.esq" href="/gtg/x#ESQ.9">esquema 9</a>, <a href="/gtg/docs/GTG_tablas_web.pdf">tablas</a> y <a href="/dpd/solo">solo</a>`))
+	want := "→ [período](dlexa gtg período), → [palabra](dlexa gtg palabra), esquema 8, esquema 9, tablas y solo fin"
 	if got := normalizeGTGPage(t, page).Content; got != want {
 		t.Fatalf("content = %q, want %q", got, want)
 	}

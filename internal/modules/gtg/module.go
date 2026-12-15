@@ -4,6 +4,7 @@ package gtg
 import (
 	"context"
 
+	"github.com/Disble/dlexa/internal/model"
 	"github.com/Disble/dlexa/internal/modules"
 	"github.com/Disble/dlexa/internal/query"
 	"github.com/Disble/dlexa/internal/render"
@@ -40,5 +41,16 @@ func (m *Module) Execute(ctx context.Context, req modules.Request) (modules.Resp
 		ModuleName:      moduleName,
 		ModuleSource:    moduleSource,
 		MissingFallback: modules.DefaultLookupMissingFallback(moduleName),
+		ResultFallback:  missingEntryFallback,
 	})
+}
+
+// missingEntryFallback turns the not-found problem reported by the source into the shared fallback.
+func missingEntryFallback(req model.LookupRequest, result model.LookupResult) *model.FallbackEnvelope {
+	for _, problem := range result.Problems {
+		if problem.Code == model.ProblemCodeArticleNotFound {
+			return modules.DefaultLookupMissingFallback(moduleName)(req, result)
+		}
+	}
+	return nil
 }

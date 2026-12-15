@@ -18,7 +18,7 @@ No requests to rae.es during development: fixtures come from files saved by the 
   - References to GTG entries become `dlexa gtg <término>`; other links keep only their text. Underlined example words are rendered in bold.
 - **S4 Constraints.** User: "sigue patrones de diseño, sigue la arquitectura de software planteada, no haga sobreingeniería innecesaria"; "ya no usamos OpenSpec, sino que utilizamos actualmente ODD".
 - **Out of scope:** request rate limiting ("estaría para después"), `#fragment` and `--excerpt` for GTG, the web "rueda de términos", higher search concurrency.
-- **Assumptions not verified against real pages:** markup of redirects and homonyms, response for a missing term, and the exact key text returned by `/gtg/srv/keys`.
+- **Assumptions not verified against real pages:** markup of redirects and homonyms, and the response for a missing term.
 
 ## Tasks
 
@@ -27,6 +27,7 @@ No requests to rae.es during development: fixtures come from files saved by the 
 - [x] T3 Module, command, help and wiring (S2) · inline · f2d0bc5
 - [x] T4 Search provider, ranking and URL-to-command mapping (S1) · inline · 64ffc89
 - [x] T5 README, architecture and both `dlexa-user` skill copies (S1-S3) · inline · closing docs commit
+- [x] T6 Read the original page markup and report missing entries (S2, S3) · inline · commit after 51efb67
 
 Route: inline for every task. Each one depends on the previous, so there are no parallel units.
 
@@ -42,3 +43,8 @@ Route: inline for every task. Each one depends on the previous, so there are no 
 - **L8 (decision, T4):** equal-priority providers used to be ordered by response time. They now keep registration order, so DPD precedes GTG only when both score the same.
 - **L9 (lint):** golangci-lint cannot typecheck with the installed Go 1.27 and still prints "0 issues". Run it with `GOTOOLCHAIN=go1.26.1`, the version pinned in `golangci-lint.mod`.
 - **L10 (pending):** one manual live check, only when the user asks for it, to confirm the assumptions listed under Specs. Next feature: request rate limiting, planned separately.
+- **L11 (2026-12-15, user, verbatim):** "Ok, pues si falta probarlo, pues hay que probarlo, ¿no? Probarle con la misma ejemplo de la página que te di."
+- **L12 (evidence, T6):** the first live lookup failed with `article_not_found`. The browser had rewritten the saved page: the original uses single-quoted attributes, an unclosed citation paragraph and relative links (`href="oración-compuesta"`). The fixture now holds the original markup. RED reproduced in parse, normalize and app, then GREEN.
+- **L13 (evidence, T6):** the missing-entry fallback never ran in production, because the lookup service reports source failures inside the result. The module now handles that shape. A results block with an unknown headword is reported as an extraction failure, not as a missing entry.
+- **L14 (evidence):** live checks with "oración yuxtapuesta" pass: `dlexa gtg`, `dlexa search --source gtg`, and the cached repeat. Four requests in total, one of them to save the original HTML.
+- **L15 (finding, out of scope):** the lookup service also caches failed lookups until the TTL expires. Consider it when planning the request limiter.
