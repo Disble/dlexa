@@ -17,7 +17,7 @@ const espanolAlDiaPath = "espanol-al-dia"
 
 func TestEspanolAlDiaFetcherBuildsArticleURLAndCapturesDocument(t *testing.T) {
 	fixedNow := time.Date(2026, time.April, 9, 19, 0, 0, 0, time.UTC)
-	fetcher := NewEspanolAlDiaFetcher(testBaseURL, 2*time.Second, testUserAgent)
+	fetcher := NewEspanolAlDiaFetcher(nil, testBaseURL, testUserAgent)
 	fetcher.Client = roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		if got := req.URL.String(); got != "https://example.invalid/"+espanolAlDiaPath+"/el-adverbio-solo" {
 			return nil, errors.New("unexpected request URL: " + got)
@@ -42,7 +42,7 @@ func TestEspanolAlDiaFetcherBuildsArticleURLAndCapturesDocument(t *testing.T) {
 }
 
 func TestEspanolAlDiaFetcherClassifiesNotFound(t *testing.T) {
-	fetcher := NewEspanolAlDiaFetcher(testBaseURL, time.Second, testUserAgent)
+	fetcher := NewEspanolAlDiaFetcher(nil, testBaseURL, testUserAgent)
 	fetcher.Client = httpResponse(http.StatusNotFound, "missing")
 
 	document, err := fetcher.Fetch(context.Background(), Request{Query: "inexistente", Source: model.SourceDescriptor{Name: espanolAlDiaPath}})

@@ -142,7 +142,7 @@ func TestDPDFetcherClassifiesTransportOutcomesAndCapturesDocuments(t *testing.T)
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			fetcher := NewDPDFetcher(testBaseURL, 2*time.Second, testUserAgent)
+			fetcher := NewDPDFetcher(nil, testBaseURL, testUserAgent)
 			fetcher.Client = tt.client
 			fetcher.now = func() time.Time { return fixedNow }
 

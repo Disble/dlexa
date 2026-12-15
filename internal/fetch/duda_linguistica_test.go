@@ -17,7 +17,7 @@ const dudaLinguisticaPath = "duda-linguistica"
 
 func TestDudaLinguisticaFetcherBuildsArticleURLAndCapturesDocument(t *testing.T) {
 	fixedNow := time.Date(2026, time.April, 9, 19, 30, 0, 0, time.UTC)
-	fetcher := NewDudaLinguisticaFetcher(testBaseURL, 2*time.Second, testUserAgent)
+	fetcher := NewDudaLinguisticaFetcher(nil, testBaseURL, testUserAgent)
 	fetcher.Client = roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		if got := req.URL.String(); got != "https://example.invalid/"+dudaLinguisticaPath+"/cuando-se-escriben-con-tilde-los-adverbios-en-mente" {
 			return nil, errors.New("unexpected request URL: " + got)
@@ -42,7 +42,7 @@ func TestDudaLinguisticaFetcherBuildsArticleURLAndCapturesDocument(t *testing.T)
 }
 
 func TestDudaLinguisticaFetcherClassifiesNotFound(t *testing.T) {
-	fetcher := NewDudaLinguisticaFetcher(testBaseURL, time.Second, testUserAgent)
+	fetcher := NewDudaLinguisticaFetcher(nil, testBaseURL, testUserAgent)
 	fetcher.Client = httpResponse(http.StatusNotFound, "missing")
 
 	document, err := fetcher.Fetch(context.Background(), Request{Query: "inexistente", Source: model.SourceDescriptor{Name: dudaLinguisticaPath}})

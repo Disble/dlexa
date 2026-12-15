@@ -2,13 +2,10 @@ package fetch
 
 import (
 	"errors"
-	"io"
 	"net/http"
 	"testing"
 	"time"
 )
-
-const firstDoErrFmt = "first Do() error = %v"
 
 func TestGovernedDoerEntersCooldownOnFirst429AndFailsFast(t *testing.T) {
 	now := time.Date(2026, time.April, 8, 19, 0, 0, 0, time.UTC)
@@ -17,23 +14,15 @@ func TestGovernedDoerEntersCooldownOnFirst429AndFailsFast(t *testing.T) {
 	governed.now = func() time.Time { return now }
 
 	firstResp, err := governed.Do(mustRequest(t))
-	if err != nil {
-		t.Fatalf(firstDoErrFmt, err)
-	}
 	defer closeResponse(firstResp)
-	if firstResp == nil || firstResp.StatusCode != http.StatusTooManyRequests {
-		t.Fatalf("first Do() status = %v, want 429", statusCode(firstResp))
-	}
+	requirePause(t, err, http.StatusTooManyRequests, 5*time.Second)
 	if upstream.calls != 1 {
 		t.Fatalf("upstream calls after first 429 = %d, want 1", upstream.calls)
 	}
 
 	secondResp, err := governed.Do(mustRequest(t))
-	var cooldownErr *RateLimitCooldownError
-	if !errors.As(err, &cooldownErr) {
-		t.Fatalf("second Do() error = %T, want *RateLimitCooldownError", err)
-	}
 	defer closeResponse(secondResp)
+	requirePause(t, err, http.StatusTooManyRequests, 5*time.Second)
 	if upstream.calls != 1 {
 		t.Fatalf("upstream calls during cooldown = %d, want 1", upstream.calls)
 	}
@@ -56,20 +45,12 @@ func TestGovernedDoerUsesRetryAfterBeforeFallbackBackoff(t *testing.T) {
 	governed.now = func() time.Time { return now }
 
 	resp, err := governed.Do(mustRequest(t))
-	if err != nil {
-		t.Fatalf(firstDoErrFmt, err)
-	}
 	defer closeResponse(resp)
+	requirePause(t, err, http.StatusTooManyRequests, 17*time.Second)
 	now = now.Add(10 * time.Second)
 	secondResp, err := governed.Do(mustRequest(t))
 	defer closeResponse(secondResp)
-	var cooldownErr *RateLimitCooldownError
-	if !errors.As(err, &cooldownErr) {
-		t.Fatalf("second Do() error = %T, want *RateLimitCooldownError", err)
-	}
-	if got := cooldownErr.Remaining.Round(time.Second); got != 7*time.Second {
-		t.Fatalf("cooldown remaining = %s, want 7s", got)
-	}
+	requirePause(t, err, http.StatusTooManyRequests, 7*time.Second)
 }
 
 func TestGovernedDoerFallsBackToBoundedExponentialBackoff(t *testing.T) {
@@ -80,25 +61,15 @@ func TestGovernedDoerFallsBackToBoundedExponentialBackoff(t *testing.T) {
 
 	firstResp, err := governed.Do(mustRequest(t))
 	defer closeResponse(firstResp)
-	if err != nil {
-		t.Fatalf(firstDoErrFmt, err)
-	}
+	requirePause(t, err, http.StatusTooManyRequests, 5*time.Second)
 	now = now.Add(6 * time.Second)
 	secondResp, err := governed.Do(mustRequest(t))
 	defer closeResponse(secondResp)
-	if err != nil {
-		t.Fatalf("second upstream Do() error = %v", err)
-	}
+	requirePause(t, err, http.StatusTooManyRequests, 10*time.Second)
 	now = now.Add(9 * time.Second)
 	thirdResp, err := governed.Do(mustRequest(t))
 	defer closeResponse(thirdResp)
-	var cooldownErr *RateLimitCooldownError
-	if !errors.As(err, &cooldownErr) {
-		t.Fatalf("cooldown error = %T, want *RateLimitCooldownError", err)
-	}
-	if got := cooldownErr.Remaining.Round(time.Second); got != time.Second {
-		t.Fatalf("cooldown remaining = %s, want 1s", got)
-	}
+	requirePause(t, err, http.StatusTooManyRequests, time.Second)
 }
 
 func TestGovernedDoerLeavesPlainTransportErrorsUngoverned(t *testing.T) {
@@ -119,6 +90,64 @@ func TestGovernedDoerLeavesPlainTransportErrorsUngoverned(t *testing.T) {
 	}
 }
 
+func TestGovernedDoerPausesAfterABlockAndResumesLater(t *testing.T) {
+	now := time.Date(2026, time.April, 8, 19, 0, 0, 0, time.UTC)
+	upstream := &countingDoer{response: httpResponse(http.StatusForbidden, "blocked")}
+	governed := NewGovernedDoer(upstream, GovernanceConfig{BlockCooldown: 10 * time.Minute, CooldownBase: 5 * time.Second, CooldownMax: time.Minute})
+	governed.now = func() time.Time { return now }
+
+	resp, err := governed.Do(mustRequest(t))
+	closeResponse(resp)
+	requirePause(t, err, http.StatusForbidden, 10*time.Minute)
+
+	now = now.Add(10 * time.Minute)
+	upstream.response = httpResponse(http.StatusOK, "ok")
+	resp, err = governed.Do(mustRequest(t))
+	closeResponse(resp)
+	if err != nil || upstream.calls != 2 {
+		t.Fatalf("after the pause: err = %v, calls = %d", err, upstream.calls)
+	}
+}
+
+// The search sends requests in parallel: one can succeed, or get a shorter pause, after another was blocked.
+func TestGovernedDoerKeepsThePauseWhenAnEarlierRequestFinishes(t *testing.T) {
+	for _, late := range []int{http.StatusOK, http.StatusTooManyRequests} {
+		t.Run(http.StatusText(late), func(t *testing.T) {
+			now := time.Date(2026, time.April, 8, 19, 0, 0, 0, time.UTC)
+			var governed *GovernedDoer
+			nested := false
+			governed = NewGovernedDoer(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+				if nested {
+					return httpResponse(http.StatusForbidden, "blocked")(req)
+				}
+				nested = true
+				resp, err := governed.Do(req) // A second request is blocked while this one is in flight.
+				closeResponse(resp)
+				requirePause(t, err, http.StatusForbidden, 10*time.Minute)
+				return httpResponse(late, "late")(req)
+			}), GovernanceConfig{BlockCooldown: 10 * time.Minute, CooldownBase: 5 * time.Second, CooldownMax: time.Minute})
+			governed.now = func() time.Time { return now }
+
+			resp, _ := governed.Do(mustRequest(t))
+			closeResponse(resp)
+			resp, err := governed.Do(mustRequest(t))
+			closeResponse(resp)
+			requirePause(t, err, http.StatusForbidden, 10*time.Minute)
+		})
+	}
+}
+
+func requirePause(t *testing.T, err error, status int, remaining time.Duration) {
+	t.Helper()
+	var cooldownErr *RateLimitCooldownError
+	if !errors.As(err, &cooldownErr) {
+		t.Fatalf("Do() error = %v, want *RateLimitCooldownError", err)
+	}
+	if cooldownErr.Status != status || cooldownErr.Remaining != remaining {
+		t.Fatalf("pause = %d for %s, want %d for %s", cooldownErr.Status, cooldownErr.Remaining, status, remaining)
+	}
+}
+
 type countingDoer struct {
 	response func(*http.Request) (*http.Response, error)
 	calls    int
@@ -136,15 +165,6 @@ func mustRequest(t *testing.T) *http.Request {
 		t.Fatalf("NewRequest() error = %v", err)
 	}
 	return req
-}
-
-func statusCode(resp *http.Response) int {
-	if resp == nil {
-		return 0
-	}
-	defer closeResponse(resp)
-	_, _ = io.ReadAll(resp.Body)
-	return resp.StatusCode
 }
 
 func closeResponse(resp *http.Response) {

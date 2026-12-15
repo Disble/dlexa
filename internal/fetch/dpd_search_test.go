@@ -17,7 +17,7 @@ import (
 func TestDPDSearchFetcherUsesKeysEndpointAndBrowserProfile(t *testing.T) {
 	fixedNow := time.Date(2026, time.March, 17, 21, 5, 0, 0, time.UTC)
 	request := Request{Query: " abu dhabi ", Source: model.SourceDescriptor{Name: "dpd"}}
-	fetcher := NewDPDSearchFetcher(testBaseURL, 2*time.Second, testUserAgent)
+	fetcher := NewDPDSearchFetcher(nil, testBaseURL, testUserAgent)
 	fetcher.Client = roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		if got := req.URL.String(); got != "https://example.invalid/dpd/srv/keys?q=abu+dhabi" {
 			return nil, errors.New("unexpected request URL: " + got)
@@ -78,7 +78,7 @@ func TestDPDSearchFetcherClassifiesChallengeAndTransportFailures(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			fetcher := NewDPDSearchFetcher(testBaseURL, time.Second, testUserAgent)
+			fetcher := NewDPDSearchFetcher(nil, testBaseURL, testUserAgent)
 			fetcher.Client = tt.client
 
 			document, err := fetcher.Fetch(context.Background(), Request{Query: "guion", Source: model.SourceDescriptor{Name: "dpd"}})
@@ -94,13 +94,13 @@ func TestDPDSearchFetcherClassifiesRateLimitCooldownsExplicitly(t *testing.T) {
 	}), GovernanceConfig{CooldownBase: 5 * time.Second, CooldownMax: time.Minute, RespectRetryAfter: true})
 	governed.now = func() time.Time { return now }
 
-	fetcher := NewDPDSearchFetcher(testBaseURL, time.Second, testUserAgent)
+	fetcher := NewDPDSearchFetcher(nil, testBaseURL, testUserAgent)
 	fetcher.Client = governed
 
 	firstDocument, firstErr := fetcher.Fetch(context.Background(), Request{Query: testutil.LiveSearchQuery, Source: model.SourceDescriptor{Name: "dpd"}})
-	assertFetchProblem(t, firstErr, firstDocument, &model.Problem{Code: model.ProblemCodeDPDSearchRateLimited, Message: "DPD entry search was rate-limited by upstream (status 429)", Source: "dpd", Severity: model.ProblemSeverityError})
+	assertFetchProblem(t, firstErr, firstDocument, &model.Problem{Code: model.ProblemCodeDPDSearchRateLimited, Message: "DPD entry search is rate-limited: requests to the RAE are paused after status 429; retry in 30s", Source: "dpd", Severity: model.ProblemSeverityError})
 
 	now = now.Add(5 * time.Second)
 	secondDocument, secondErr := fetcher.Fetch(context.Background(), Request{Query: testutil.LiveSearchQuery, Source: model.SourceDescriptor{Name: "dpd"}})
-	assertFetchProblem(t, secondErr, secondDocument, &model.Problem{Code: model.ProblemCodeDPDSearchRateLimited, Message: "DPD entry search temporarily rate-limited: dpd transport cooling down for 25s after upstream rate limiting", Source: "dpd", Severity: model.ProblemSeverityError})
+	assertFetchProblem(t, secondErr, secondDocument, &model.Problem{Code: model.ProblemCodeDPDSearchRateLimited, Message: "DPD entry search is rate-limited: requests to the RAE are paused after status 429; retry in 25s", Source: "dpd", Severity: model.ProblemSeverityError})
 }

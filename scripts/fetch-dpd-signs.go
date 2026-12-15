@@ -29,7 +29,7 @@ func main() {
 	userAgent := "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
 	timeout := 15 * time.Second
 
-	fetcher := fetch.NewDPDFetcher(baseURL, timeout, userAgent)
+	fetcher := fetch.NewDPDFetcher(fetch.NewClient(timeout, fetch.GovernanceConfig{BlockCooldown: 10 * time.Minute}), baseURL, userAgent)
 	ctx := context.Background()
 
 	outputDir := filepath.Join("testdata", "dpd-signs-analysis")

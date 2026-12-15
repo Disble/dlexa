@@ -29,13 +29,6 @@ func buildDPDRequest(ctx context.Context, method, targetURL, userAgent, accept s
 	return req, nil
 }
 
-func resolveClient(client Doer) Doer {
-	if client != nil {
-		return client
-	}
-	return &http.Client{Timeout: 10 * time.Second}
-}
-
 func buildDocument(nowFn func() time.Time, resp *http.Response, body []byte, lookupURL string) Document {
 	retrievedAt := time.Now().UTC()
 	if nowFn != nil {
@@ -127,7 +120,7 @@ func fetchArticleDocument(ctx context.Context, client Doer, nowFn func() time.Ti
 		return Document{}, newFetchProblem(model.ProblemCodeArticleFetchFailed, fmt.Sprintf("build %s request: %v", sourceLabel, err), request.Source, err)
 	}
 
-	resp, err := resolveClient(client).Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return Document{}, newFetchProblem(model.ProblemCodeArticleFetchFailed, fmt.Sprintf("fetch %s document: %v", sourceLabel, err), request.Source, err)
 	}

@@ -25,18 +25,12 @@ type DPDFetcher struct {
 	now       func() time.Time
 }
 
-// NewDPDFetcher creates a DPDFetcher with the given base URL, timeout, and user agent.
-func NewDPDFetcher(baseURL string, timeout time.Duration, userAgent string) *DPDFetcher {
-	if timeout <= 0 {
-		timeout = 10 * time.Second
-	}
-
+// NewDPDFetcher creates a DPDFetcher with the shared client, base URL, and user agent.
+func NewDPDFetcher(client *GovernedDoer, baseURL, userAgent string) *DPDFetcher {
 	return &DPDFetcher{
 		BaseURL:   strings.TrimRight(strings.TrimSpace(baseURL), "/"),
 		UserAgent: strings.TrimSpace(userAgent),
-		Client: &http.Client{
-			Timeout: timeout,
-		},
+		Client:    client,
 		now: func() time.Time {
 			return time.Now().UTC()
 		},
@@ -59,7 +53,7 @@ func (f *DPDFetcher) Fetch(ctx context.Context, request Request) (Document, erro
 		return Document{}, newFetchProblem(model.ProblemCodeDPDFetchFailed, fmt.Sprintf("build DPD request: %v", err), request.Source, err)
 	}
 
-	resp, err := resolveClient(f.Client).Do(req)
+	resp, err := f.Client.Do(req)
 	if err != nil {
 		return Document{}, newFetchProblem(model.ProblemCodeDPDFetchFailed, fmt.Sprintf("fetch DPD document: %v", err), request.Source, err)
 	}

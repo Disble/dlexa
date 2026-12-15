@@ -2,7 +2,6 @@ package fetch
 
 import (
 	"context"
-	"net/http"
 	"strings"
 	"time"
 
@@ -18,14 +17,11 @@ type NoticiaFetcher struct {
 }
 
 // NewNoticiaFetcher creates an article fetcher for the noticia surface.
-func NewNoticiaFetcher(baseURL string, timeout time.Duration, userAgent string) *NoticiaFetcher {
-	if timeout <= 0 {
-		timeout = 10 * time.Second
-	}
+func NewNoticiaFetcher(client *GovernedDoer, baseURL, userAgent string) *NoticiaFetcher {
 	return &NoticiaFetcher{
 		BaseURL:   strings.TrimRight(strings.TrimSpace(baseURL), "/"),
 		UserAgent: strings.TrimSpace(userAgent),
-		Client:    &http.Client{Timeout: timeout},
+		Client:    client,
 		now: func() time.Time {
 			return time.Now().UTC()
 		},

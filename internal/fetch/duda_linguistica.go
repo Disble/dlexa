@@ -2,7 +2,6 @@ package fetch
 
 import (
 	"context"
-	"net/http"
 	"strings"
 	"time"
 
@@ -18,14 +17,11 @@ type DudaLinguisticaFetcher struct {
 }
 
 // NewDudaLinguisticaFetcher creates an article fetcher for the duda-linguistica surface.
-func NewDudaLinguisticaFetcher(baseURL string, timeout time.Duration, userAgent string) *DudaLinguisticaFetcher {
-	if timeout <= 0 {
-		timeout = 10 * time.Second
-	}
+func NewDudaLinguisticaFetcher(client *GovernedDoer, baseURL, userAgent string) *DudaLinguisticaFetcher {
 	return &DudaLinguisticaFetcher{
 		BaseURL:   strings.TrimRight(strings.TrimSpace(baseURL), "/"),
 		UserAgent: strings.TrimSpace(userAgent),
-		Client:    &http.Client{Timeout: timeout},
+		Client:    client,
 		now: func() time.Time {
 			return time.Now().UTC()
 		},

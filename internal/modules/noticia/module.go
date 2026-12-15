@@ -50,6 +50,11 @@ func noticiaResultFallback(req model.LookupRequest, result model.LookupResult) *
 	if isAllowedNoticiaResult(result) {
 		return nil
 	}
+	for _, problem := range result.Problems {
+		if problem.Code != model.ProblemCodeArticleNotFound {
+			return nil // The source failed, so whether the article exists is unknown.
+		}
+	}
 	return &model.FallbackEnvelope{
 		Kind:        model.FallbackKindNotFound,
 		Module:      moduleName,

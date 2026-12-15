@@ -19,7 +19,7 @@ func TestDPDLiveProbeBienDriftInvariants(t *testing.T) {
 	}
 
 	runtimeConfig := config.DefaultRuntimeConfig()
-	document, err := fetch.NewDPDFetcher(runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.Timeout, runtimeConfig.DPD.UserAgent).Fetch(
+	document, err := fetch.NewDPDFetcher(fetch.NewClient(runtimeConfig.DPD.Timeout, fetch.GovernanceConfig(runtimeConfig.Governance)), runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.UserAgent).Fetch(
 		context.Background(),
 		fetch.Request{Query: "bien", Source: model.SourceDescriptor{Name: "dpd", DisplayName: testDictionary}},
 	)

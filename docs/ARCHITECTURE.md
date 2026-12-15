@@ -198,6 +198,7 @@ Los invariantes son reglas que no deberían romperse salvo decisión arquitectó
 7. **Los módulos deben hablar a través de contratos compartidos**, no mediante dependencias accidentales del framework CLI.
 8. **La caché debe ser visible en la semántica de salida** (`HIT/MISS`) cuando corresponda.
 9. **Agregar un módulo nuevo implica definir cómo busca, cómo responde y cómo falla**.
+10. **Toda petición a la RAE pasa por un único cliente HTTP gobernado** (`fetch.NewClient`), que `internal/app/wiring.go` crea una vez e inyecta en todos los fetchers. Es un Decorator (`GovernedDoer`): ante un 429 o un 403 rechaza las peticiones siguientes hasta que termine la pausa. Los constructores exigen `*fetch.GovernedDoer`, y `TestOnlyTheSharedClientReachesTheNetwork` falla si otro archivo usa su propio cliente. La pausa vive en memoria: no se conserva entre ejecuciones del comando.
 
 Estos invariantes no eliminan toda decisión futura, pero sí acotan el espacio de improvisación destructiva.
 

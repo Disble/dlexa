@@ -15,7 +15,7 @@ import (
 
 func TestNoticiaFetcherBuildsArticleURLAndCapturesDocument(t *testing.T) {
 	fixedNow := time.Date(2026, time.April, 9, 23, 30, 0, 0, time.UTC)
-	fetcher := NewNoticiaFetcher("https://example.invalid/dpd", 2*time.Second, testUserAgent)
+	fetcher := NewNoticiaFetcher(nil, "https://example.invalid/dpd", testUserAgent)
 	fetcher.Client = roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		if got := req.URL.String(); got != "https://example.invalid/noticia/preguntas-frecuentes-tilde-en-las-mayusculas" {
 			return nil, errors.New("unexpected request URL: " + got)
@@ -35,7 +35,7 @@ func TestNoticiaFetcherBuildsArticleURLAndCapturesDocument(t *testing.T) {
 }
 
 func TestNoticiaFetcherClassifiesNotFound(t *testing.T) {
-	fetcher := NewNoticiaFetcher("https://example.invalid/dpd", time.Second, testUserAgent)
+	fetcher := NewNoticiaFetcher(nil, "https://example.invalid/dpd", testUserAgent)
 	fetcher.Client = httpResponse(http.StatusNotFound, "missing")
 
 	document, err := fetcher.Fetch(context.Background(), Request{Query: "inexistente", Source: model.SourceDescriptor{Name: "noticia"}})

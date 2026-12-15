@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/Disble/dlexa/internal/model"
 )
@@ -27,7 +26,7 @@ func TestGTGEntrySlug(t *testing.T) {
 }
 
 func TestGTGFetcherRequestsTheEntrySlug(t *testing.T) {
-	fetcher := NewGTGFetcher(testBaseURL, time.Second, testUserAgent)
+	fetcher := NewGTGFetcher(nil, testBaseURL, testUserAgent)
 	var requested string
 	ok := httpResponse(http.StatusOK, "<html>ok</html>")
 	fetcher.Client = roundTripFunc(func(req *http.Request) (*http.Response, error) {
@@ -43,15 +42,15 @@ func TestGTGFetcherRequestsTheEntrySlug(t *testing.T) {
 }
 
 func TestGTGFetcherClassifiesNotFound(t *testing.T) {
-	fetcher := NewGTGFetcher(testBaseURL, time.Second, testUserAgent)
+	fetcher := NewGTGFetcher(nil, testBaseURL, testUserAgent)
 	fetcher.Client = httpResponse(http.StatusNotFound, "missing")
 	document, err := fetcher.Fetch(context.Background(), Request{Query: "inexistente", Source: model.SourceDescriptor{Name: "gtg"}})
 	assertFetchProblem(t, err, document, &model.Problem{Code: model.ProblemCodeArticleNotFound, Message: "article not found for \"inexistente\"", Source: "gtg", Severity: model.ProblemSeverityError})
 }
 
 func TestEntrySearchFetcherNamesTheGTGInProblems(t *testing.T) {
-	fetcher := NewDPDSearchFetcher("https://example.invalid/gtg", time.Second, testUserAgent)
-	fetcher.Client = httpResponse(http.StatusTooManyRequests, "slow down")
+	fetcher := NewDPDSearchFetcher(nil, "https://example.invalid/gtg", testUserAgent)
+	fetcher.Client = NewGovernedDoer(httpResponse(http.StatusTooManyRequests, "slow down"), GovernanceConfig{})
 	document, err := fetcher.Fetch(context.Background(), Request{Query: "adverbio", Source: model.SourceDescriptor{Name: "gtg"}})
-	assertFetchProblem(t, err, document, &model.Problem{Code: model.ProblemCodeDPDSearchRateLimited, Message: "GTG entry search was rate-limited by upstream (status 429)", Source: "gtg", Severity: model.ProblemSeverityError})
+	assertFetchProblem(t, err, document, &model.Problem{Code: model.ProblemCodeDPDSearchRateLimited, Message: "GTG entry search is rate-limited: requests to the RAE are paused after status 429; retry in 5s", Source: "gtg", Severity: model.ProblemSeverityError})
 }

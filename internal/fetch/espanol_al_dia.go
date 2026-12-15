@@ -2,7 +2,6 @@ package fetch
 
 import (
 	"context"
-	"net/http"
 	"strings"
 	"time"
 
@@ -18,14 +17,11 @@ type EspanolAlDiaFetcher struct {
 }
 
 // NewEspanolAlDiaFetcher creates an article fetcher for the español-al-día surface.
-func NewEspanolAlDiaFetcher(baseURL string, timeout time.Duration, userAgent string) *EspanolAlDiaFetcher {
-	if timeout <= 0 {
-		timeout = 10 * time.Second
-	}
+func NewEspanolAlDiaFetcher(client *GovernedDoer, baseURL, userAgent string) *EspanolAlDiaFetcher {
 	return &EspanolAlDiaFetcher{
 		BaseURL:   strings.TrimRight(strings.TrimSpace(baseURL), "/"),
 		UserAgent: strings.TrimSpace(userAgent),
-		Client:    &http.Client{Timeout: timeout},
+		Client:    client,
 		now: func() time.Time {
 			return time.Now().UTC()
 		},

@@ -53,6 +53,9 @@ func New(cli platform.CLI) *App {
 		)
 	}
 
+	// Every fetcher receives this client, so all commands share the same pause after a rejection.
+	client := fetch.NewClient(runtimeConfig.DPD.Timeout, fetch.GovernanceConfig(runtimeConfig.Governance))
+
 	dpdSource := source.NewEnginePipelineSource(
 		model.SourceDescriptor{
 			Name:        "dpd",
@@ -61,7 +64,7 @@ func New(cli platform.CLI) *App {
 			Priority:    1,
 			Cacheable:   true,
 		},
-		fetch.NewDPDFetcher(runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.Timeout, runtimeConfig.DPD.UserAgent),
+		fetch.NewDPDFetcher(client, runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.UserAgent),
 		parseengine.NewDPDArticleParser(),
 		normalize.NewDPDNormalizer(),
 	)
@@ -74,7 +77,7 @@ func New(cli platform.CLI) *App {
 			Priority:    2,
 			Cacheable:   true,
 		},
-		fetch.NewEspanolAlDiaFetcher(runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.Timeout, runtimeConfig.DPD.UserAgent),
+		fetch.NewEspanolAlDiaFetcher(client, runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.UserAgent),
 		parseengine.NewEspanolAlDiaArticleParser(),
 		normalize.NewEspanolAlDiaNormalizer(),
 	)
@@ -87,7 +90,7 @@ func New(cli platform.CLI) *App {
 			Priority:    3,
 			Cacheable:   true,
 		},
-		fetch.NewDudaLinguisticaFetcher(runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.Timeout, runtimeConfig.DPD.UserAgent),
+		fetch.NewDudaLinguisticaFetcher(client, runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.UserAgent),
 		parseengine.NewDudaLinguisticaArticleParser(),
 		normalize.NewDudaLinguisticaNormalizer(),
 	)
@@ -100,7 +103,7 @@ func New(cli platform.CLI) *App {
 			Priority:    4,
 			Cacheable:   true,
 		},
-		fetch.NewNoticiaFetcher(runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.Timeout, runtimeConfig.DPD.UserAgent),
+		fetch.NewNoticiaFetcher(client, runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.UserAgent),
 		parseengine.NewNoticiaArticleParser(),
 		normalize.NewNoticiaNormalizer(),
 	)
@@ -113,7 +116,7 @@ func New(cli platform.CLI) *App {
 			Priority:    5,
 			Cacheable:   true,
 		},
-		fetch.NewGTGFetcher(runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.Timeout, runtimeConfig.DPD.UserAgent),
+		fetch.NewGTGFetcher(client, runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.UserAgent),
 		parseengine.NewGTGArticleParser(),
 		normalize.NewGTGNormalizer(),
 	)
@@ -133,17 +136,8 @@ func New(cli platform.CLI) *App {
 
 	registry := source.NewStaticRegistry(dpdSource, espanolAlDiaSource, dudaLinguisticaSource, noticiaSource, gtgSource, demoSource)
 	lookupService := query.NewService(registry, cacheStore)
-	governedSearchClient := func(next fetch.Doer) fetch.Doer {
-		return fetch.NewGovernedDoer(next, fetch.GovernanceConfig{
-			CooldownBase:      runtimeConfig.Search.Governance.CooldownBase,
-			CooldownMax:       runtimeConfig.Search.Governance.CooldownMax,
-			RespectRetryAfter: runtimeConfig.Search.Governance.RespectRetryAfter,
-		})
-	}
-	searchFetcher := fetch.NewLiveSearchFetcher(runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.Timeout, runtimeConfig.DPD.UserAgent)
-	searchFetcher.Client = governedSearchClient(searchFetcher.Client)
-	dpdSearchFetcher := fetch.NewDPDSearchFetcher(runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.Timeout, runtimeConfig.DPD.UserAgent)
-	dpdSearchFetcher.Client = governedSearchClient(dpdSearchFetcher.Client)
+	searchFetcher := fetch.NewLiveSearchFetcher(client, runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.UserAgent)
+	dpdSearchFetcher := fetch.NewDPDSearchFetcher(client, runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.UserAgent)
 	searchProvider := searchsvc.NewEnginePipelineProvider(
 		model.SourceDescriptor{Name: "search", DisplayName: "Búsqueda general RAE", Kind: sourceKindRemoteHTML, Priority: 2, Cacheable: true},
 		searchFetcher,
@@ -156,8 +150,7 @@ func New(cli platform.CLI) *App {
 		parseengine.NewDPDSearchParser(),
 		normalize.NewDPDSearchNormalizer(),
 	)
-	gtgSearchFetcher := fetch.NewGTGSearchFetcher(runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.Timeout, runtimeConfig.DPD.UserAgent)
-	gtgSearchFetcher.Client = governedSearchClient(gtgSearchFetcher.Client)
+	gtgSearchFetcher := fetch.NewGTGSearchFetcher(client, runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.UserAgent)
 	gtgSearchProvider := searchsvc.NewEnginePipelineProvider(
 		model.SourceDescriptor{Name: "gtg", DisplayName: "Glosario de términos gramaticales", Kind: "remote-json", Priority: 1, Cacheable: true},
 		gtgSearchFetcher,

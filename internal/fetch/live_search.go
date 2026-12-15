@@ -22,14 +22,11 @@ type LiveSearchFetcher struct {
 }
 
 // NewLiveSearchFetcher creates a LiveSearchFetcher with bounded HTTP behavior.
-func NewLiveSearchFetcher(baseURL string, timeout time.Duration, userAgent string) *LiveSearchFetcher {
-	if timeout <= 0 {
-		timeout = 10 * time.Second
-	}
+func NewLiveSearchFetcher(client *GovernedDoer, baseURL, userAgent string) *LiveSearchFetcher {
 	return &LiveSearchFetcher{
 		BaseURL:   strings.TrimRight(strings.TrimSpace(baseURL), "/"),
 		UserAgent: strings.TrimSpace(userAgent),
-		Client:    &http.Client{Timeout: timeout},
+		Client:    client,
 		now: func() time.Time {
 			return time.Now().UTC()
 		},
@@ -52,11 +49,11 @@ func (f *LiveSearchFetcher) Fetch(ctx context.Context, request Request) (Documen
 		return Document{}, newFetchProblem(model.ProblemCodeDPDSearchFetchFailed, fmt.Sprintf("build live search request: %v", err), request.Source, err)
 	}
 
-	resp, err := resolveClient(f.Client).Do(req)
+	resp, err := f.Client.Do(req)
 	if err != nil {
 		var cooldownErr *RateLimitCooldownError
 		if errors.As(err, &cooldownErr) {
-			return Document{}, newFetchProblem(model.ProblemCodeDPDSearchRateLimited, fmt.Sprintf("live search temporarily rate-limited: %v", err), request.Source, err)
+			return Document{}, newFetchProblem(model.ProblemCodeDPDSearchRateLimited, fmt.Sprintf("live search is rate-limited: %v", err), request.Source, err)
 		}
 		return Document{}, newFetchProblem(model.ProblemCodeDPDSearchFetchFailed, fmt.Sprintf("fetch live search page: %v", err), request.Source, err)
 	}
@@ -72,9 +69,6 @@ func (f *LiveSearchFetcher) Fetch(ctx context.Context, request Request) (Documen
 	}
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		if resp.StatusCode == http.StatusTooManyRequests {
-			return Document{}, newFetchProblem(model.ProblemCodeDPDSearchRateLimited, "live search request was rate-limited by upstream (status 429)", request.Source, nil)
-		}
 		return Document{}, newFetchProblem(model.ProblemCodeDPDSearchFetchFailed, fmt.Sprintf("live search request failed with status %d", resp.StatusCode), request.Source, nil)
 	}
 

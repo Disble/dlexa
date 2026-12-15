@@ -2,7 +2,6 @@ package fetch
 
 import (
 	"context"
-	"net/http"
 	"strings"
 	"time"
 
@@ -22,14 +21,11 @@ type GTGFetcher struct {
 }
 
 // NewGTGFetcher creates an entry fetcher for the GTG surface.
-func NewGTGFetcher(baseURL string, timeout time.Duration, userAgent string) *GTGFetcher {
-	if timeout <= 0 {
-		timeout = 10 * time.Second
-	}
+func NewGTGFetcher(client *GovernedDoer, baseURL, userAgent string) *GTGFetcher {
 	return &GTGFetcher{
 		BaseURL:   strings.TrimRight(strings.TrimSpace(baseURL), "/"),
 		UserAgent: strings.TrimSpace(userAgent),
-		Client:    &http.Client{Timeout: timeout},
+		Client:    client,
 		now: func() time.Time {
 			return time.Now().UTC()
 		},

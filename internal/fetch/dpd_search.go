@@ -21,15 +21,12 @@ type DPDSearchFetcher struct {
 	now       func() time.Time
 }
 
-// NewDPDSearchFetcher creates a DPDSearchFetcher with the given base URL, timeout, and user agent.
-func NewDPDSearchFetcher(baseURL string, timeout time.Duration, userAgent string) *DPDSearchFetcher {
-	if timeout <= 0 {
-		timeout = 10 * time.Second
-	}
+// NewDPDSearchFetcher creates a DPDSearchFetcher with the shared client, base URL, and user agent.
+func NewDPDSearchFetcher(client *GovernedDoer, baseURL, userAgent string) *DPDSearchFetcher {
 	return &DPDSearchFetcher{
 		BaseURL:   strings.TrimRight(strings.TrimSpace(baseURL), "/"),
 		UserAgent: strings.TrimSpace(userAgent),
-		Client:    &http.Client{Timeout: timeout},
+		Client:    client,
 		now: func() time.Time {
 			return time.Now().UTC()
 		},
@@ -37,8 +34,8 @@ func NewDPDSearchFetcher(baseURL string, timeout time.Duration, userAgent string
 }
 
 // NewGTGSearchFetcher creates an entry-search fetcher for the GTG surface next to the given DPD base URL.
-func NewGTGSearchFetcher(baseURL string, timeout time.Duration, userAgent string) *DPDSearchFetcher {
-	fetcher := NewDPDSearchFetcher(baseURL, timeout, userAgent)
+func NewGTGSearchFetcher(client *GovernedDoer, baseURL, userAgent string) *DPDSearchFetcher {
+	fetcher := NewDPDSearchFetcher(client, baseURL, userAgent)
 	if gtgURL, err := url.JoinPath(fetcher.BaseURL, "..", moduleNameGTG); err == nil {
 		fetcher.BaseURL = gtgURL
 	}
@@ -62,11 +59,11 @@ func (f *DPDSearchFetcher) Fetch(ctx context.Context, request Request) (Document
 		return Document{}, newFetchProblem(model.ProblemCodeDPDSearchFetchFailed, fmt.Sprintf("build %s entry search request: %v", label, err), request.Source, err)
 	}
 
-	resp, err := resolveClient(f.Client).Do(req)
+	resp, err := f.Client.Do(req)
 	if err != nil {
 		var cooldownErr *RateLimitCooldownError
 		if errors.As(err, &cooldownErr) {
-			return Document{}, newFetchProblem(model.ProblemCodeDPDSearchRateLimited, fmt.Sprintf("%s entry search temporarily rate-limited: %s transport cooling down for %s after upstream rate limiting", label, strings.ToLower(label), cooldownErr.Remaining.Round(time.Second)), request.Source, err)
+			return Document{}, newFetchProblem(model.ProblemCodeDPDSearchRateLimited, fmt.Sprintf("%s entry search is rate-limited: %v", label, err), request.Source, err)
 		}
 		return Document{}, newFetchProblem(model.ProblemCodeDPDSearchFetchFailed, fmt.Sprintf("fetch %s entry search payload: %v", label, err), request.Source, err)
 	}
@@ -82,9 +79,6 @@ func (f *DPDSearchFetcher) Fetch(ctx context.Context, request Request) (Document
 	}
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		if resp.StatusCode == http.StatusTooManyRequests {
-			return Document{}, newFetchProblem(model.ProblemCodeDPDSearchRateLimited, label+" entry search was rate-limited by upstream (status 429)", request.Source, nil)
-		}
 		return Document{}, newFetchProblem(model.ProblemCodeDPDSearchFetchFailed, fmt.Sprintf("%s entry search request failed with status %d", label, resp.StatusCode), request.Source, nil)
 	}
 

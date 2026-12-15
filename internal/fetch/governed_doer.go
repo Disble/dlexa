@@ -1,6 +1,7 @@
 package fetch
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -9,27 +10,30 @@ import (
 	"time"
 )
 
-// GovernanceConfig configures bounded 429 cooldown behavior for an HTTP transport.
+// GovernanceConfig configures how long requests stop after the upstream rejects one.
 type GovernanceConfig struct {
+	// BlockCooldown applies to 403, the usual answer of a block. The rest applies to 429.
+	BlockCooldown     time.Duration
 	CooldownBase      time.Duration
 	CooldownMax       time.Duration
 	RespectRetryAfter bool
 }
 
-// RateLimitCooldownError reports that the transport is currently cooling down after a 429.
+// RateLimitCooldownError reports that requests are paused because the upstream answered 429 or 403.
 type RateLimitCooldownError struct {
+	Status    int
 	Until     time.Time
 	Remaining time.Duration
 }
 
 func (e *RateLimitCooldownError) Error() string {
 	if e == nil {
-		return "search transport cooldown active"
+		return "requests to the RAE are paused"
 	}
-	return fmt.Sprintf("search transport cooling down for %s after upstream rate limiting", e.Remaining.Round(time.Second))
+	return fmt.Sprintf("requests to the RAE are paused after status %d; retry in %s", e.Status, e.Remaining.Round(time.Second))
 }
 
-// GovernedDoer applies bounded, fail-fast rate-limit governance on top of another Doer.
+// GovernedDoer decorates another Doer: after a 429 or a 403 it rejects every request until the pause ends.
 type GovernedDoer struct {
 	next Doer
 	cfg  GovernanceConfig
@@ -38,9 +42,10 @@ type GovernedDoer struct {
 	mu             sync.Mutex
 	consecutive429 int
 	cooldownUntil  time.Time
+	cooldownStatus int
 }
 
-// NewGovernedDoer wraps a Doer with bounded 429 governance.
+// NewGovernedDoer wraps a Doer with bounded 429 and 403 governance.
 func NewGovernedDoer(next Doer, cfg GovernanceConfig) *GovernedDoer {
 	base := cfg.CooldownBase
 	if base <= 0 {
@@ -50,9 +55,14 @@ func NewGovernedDoer(next Doer, cfg GovernanceConfig) *GovernedDoer {
 	if maxCooldown <= 0 || maxCooldown < base {
 		maxCooldown = base
 	}
+	blockCooldown := cfg.BlockCooldown
+	if blockCooldown <= 0 {
+		blockCooldown = maxCooldown
+	}
 	return &GovernedDoer{
-		next: resolveClient(next),
+		next: next,
 		cfg: GovernanceConfig{
+			BlockCooldown:     blockCooldown,
 			CooldownBase:      base,
 			CooldownMax:       maxCooldown,
 			RespectRetryAfter: cfg.RespectRetryAfter,
@@ -61,45 +71,47 @@ func NewGovernedDoer(next Doer, cfg GovernanceConfig) *GovernedDoer {
 	}
 }
 
-// Do executes the request or fails fast when an active cooldown exists.
+// Do executes the request, or returns a RateLimitCooldownError when the upstream rejects it or a pause is active.
 func (g *GovernedDoer) Do(req *http.Request) (*http.Response, error) {
-	if g == nil {
-		return resolveClient(nil).Do(req)
+	if g == nil || g.next == nil {
+		return nil, errors.New("http client is not configured")
 	}
 	if err := g.cooldownError(); err != nil {
 		return nil, err
 	}
 
 	resp, err := g.next.Do(req)
-	if err != nil {
+	if err != nil || resp == nil {
 		return nil, err
 	}
-	if resp == nil {
-		g.resetCooldown()
-		return nil, nil
-	}
-	if resp.StatusCode != http.StatusTooManyRequests {
+	if resp.StatusCode != http.StatusTooManyRequests && resp.StatusCode != http.StatusForbidden {
 		g.resetCooldown()
 		return resp, nil
 	}
 
+	_ = resp.Body.Close()
 	g.enterCooldown(resp)
-	return resp, nil
+	return nil, g.cooldownError()
 }
 
 func (g *GovernedDoer) cooldownError() error {
-	now := g.now()
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if g.cooldownUntil.IsZero() || !now.Before(g.cooldownUntil) {
+	remaining := g.cooldownUntil.Sub(g.now())
+	if remaining <= 0 {
 		return nil
 	}
-	return &RateLimitCooldownError{Until: g.cooldownUntil, Remaining: g.cooldownUntil.Sub(now)}
+	return &RateLimitCooldownError{Status: g.cooldownStatus, Until: g.cooldownUntil, Remaining: remaining}
 }
 
+// resetCooldown forgets past rejections. A success that arrives during a pause belongs to a
+// request sent before it, so it must not lift the pause.
 func (g *GovernedDoer) resetCooldown() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if g.now().Before(g.cooldownUntil) {
+		return
+	}
 	g.consecutive429 = 0
 	g.cooldownUntil = time.Time{}
 }
@@ -109,9 +121,15 @@ func (g *GovernedDoer) enterCooldown(resp *http.Response) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 
-	g.consecutive429++
-	cooldown := g.backoffDuration(now, resp)
-	g.cooldownUntil = now.Add(cooldown)
+	cooldown := g.cfg.BlockCooldown
+	if resp.StatusCode == http.StatusTooManyRequests {
+		g.consecutive429++
+		cooldown = g.backoffDuration(now, resp)
+	}
+	// Concurrent requests can be rejected together: the longest pause wins.
+	if until := now.Add(cooldown); until.After(g.cooldownUntil) {
+		g.cooldownUntil, g.cooldownStatus = until, resp.StatusCode
+	}
 }
 
 func (g *GovernedDoer) backoffDuration(now time.Time, resp *http.Response) time.Duration {

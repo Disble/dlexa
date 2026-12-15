@@ -60,7 +60,7 @@ func BenchmarkDPDFetch(b *testing.B) {
 			}))
 			defer server.Close()
 
-			fetcher := NewDPDFetcher(server.URL+"/dpd", 5*time.Second, "dlexa-bench")
+			fetcher := NewDPDFetcher(NewClient(5*time.Second, GovernanceConfig{}), server.URL+"/dpd", "dlexa-bench")
 			request := Request{
 				Query:  "bien",
 				Source: model.SourceDescriptor{Name: "dpd"},

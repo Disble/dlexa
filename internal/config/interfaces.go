@@ -13,8 +13,9 @@ type DPDConfig struct {
 	UserAgent string
 }
 
-// SearchGovernanceConfig holds bounded upstream governance settings for search transports.
-type SearchGovernanceConfig struct {
+// RequestGovernanceConfig holds how long every request to the RAE stops after a rejection.
+type RequestGovernanceConfig struct {
+	BlockCooldown     time.Duration
 	CooldownBase      time.Duration
 	CooldownMax       time.Duration
 	RespectRetryAfter bool
@@ -24,7 +25,6 @@ type SearchGovernanceConfig struct {
 type SearchConfig struct {
 	DefaultProviders []string
 	MaxConcurrent    int
-	Governance       SearchGovernanceConfig
 }
 
 // RuntimeConfig aggregates all runtime settings used by the application.
@@ -35,6 +35,7 @@ type RuntimeConfig struct {
 	CacheTTL             time.Duration
 	DPD                  DPDConfig
 	Search               SearchConfig
+	Governance           RequestGovernanceConfig
 }
 
 // Loader loads and returns the runtime configuration.

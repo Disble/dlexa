@@ -11,8 +11,9 @@ const (
 	DefaultDPDUserAgent        = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
 	DefaultDPDTimeout          = 10 * time.Second
 	DefaultSearchMaxConcurrent = 2
-	DefaultSearchCooldownBase  = 5 * time.Second
-	DefaultSearchCooldownMax   = 1 * time.Minute
+	DefaultCooldownBase        = 5 * time.Second
+	DefaultCooldownMax         = 1 * time.Minute
+	DefaultBlockCooldown       = 10 * time.Minute
 )
 
 // StaticLoader returns a fixed RuntimeConfig without external I/O.
@@ -40,11 +41,12 @@ func DefaultRuntimeConfig() RuntimeConfig {
 		Search: SearchConfig{
 			DefaultProviders: []string{"search", "dpd", "gtg"},
 			MaxConcurrent:    DefaultSearchMaxConcurrent,
-			Governance: SearchGovernanceConfig{
-				CooldownBase:      DefaultSearchCooldownBase,
-				CooldownMax:       DefaultSearchCooldownMax,
-				RespectRetryAfter: true,
-			},
+		},
+		Governance: RequestGovernanceConfig{
+			BlockCooldown:     DefaultBlockCooldown,
+			CooldownBase:      DefaultCooldownBase,
+			CooldownMax:       DefaultCooldownMax,
+			RespectRetryAfter: true,
 		},
 	}
 }
