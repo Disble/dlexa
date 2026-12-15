@@ -56,6 +56,7 @@ Do **not** use this skill to present `dlexa` as:
 |---|---|---|
 | A normative linguistic doubt about spelling, pronunciation, morphology, syntax, or usage | Yes | This matches `dlexa`'s consultation scope |
 | A context-sensitive recommendation that may vary by register, region, or current usage | Yes | DPD guidance is normative but contextual |
+| The definition of a grammatical term (for example, "complemento directo" or "subjuntivo") | Yes | `dlexa gtg <termino>` opens the Glosario de términos gramaticales |
 | A generic dictionary definition for any arbitrary word | No | `dlexa` is not framed as a universal lexical lookup tool |
 | Translation, etymology, encyclopedic background, or broad lexical coverage | No | Use another source that actually fits the task |
 
@@ -65,6 +66,7 @@ Primary command forms:
 
 ```text
 dlexa [--format markdown|json] [--no-cache] dpd <query>
+dlexa [--format markdown|json] [--no-cache] gtg <termino>
 dlexa [--format markdown|json] [--no-cache] search [--source <id> ...] <query>
 dlexa [--format markdown|json] [--no-cache] dpd search <query>
 ```
@@ -72,12 +74,12 @@ dlexa [--format markdown|json] [--no-cache] dpd search <query>
 | Flag | Type | Values | Description | Example |
 |------|------|--------|-------------|---------|
 | `--format` | string | `markdown`, `json` | Output format (default: `markdown`) | `dlexa --format json dpd tilde` |
-| `--source` | string array | `search`, `dpd` | Search-only repeatable provider selector for `dlexa search` | `dlexa search --source dpd solo` |
+| `--source` | string array | `search`, `dpd`, `gtg` | Search-only repeatable provider selector for `dlexa search` | `dlexa search --source dpd solo` |
 | `--no-cache` | bool | - | Skip cache read/write (default: false) | `dlexa --no-cache dpd imprimido` |
 | `--doctor` | bool | - | Run diagnostic checks | `dlexa --doctor` |
 | `--version` | bool | - | Print version info | `dlexa --version` |
 
-**Search command rule**: `dlexa search <query>` is the federated semantic gateway by default (`search` + `dpd`). Use `--source dpd` or `--source search` to scope providers, or use `dlexa dpd search <query>` when you want the dedicated DPD-only discovery surface.
+**Search command rule**: `dlexa search <query>` is the federated semantic gateway by default (`search` + `dpd` + `gtg`). Use `--source dpd`, `--source gtg` or `--source search` to scope providers, or use `dlexa dpd search <query>` when you want the dedicated DPD-only discovery surface.
 
 ### Format Selection Decision Tree
 
@@ -85,7 +87,7 @@ dlexa [--format markdown|json] [--no-cache] dpd search <query>
 |----------|--------|-----------|
 | Human asks for DPD guidance on a normative doubt | `markdown` (default) | Human-readable, no flag needed |
 | Script needs to parse structured recommendations | `--format json` | Structured data, easy to navigate with jq |
-| Need a federated discovery pass before lookup | `search` + `markdown` or `json` | Search can mix general RAE discovery with DPD entry discovery |
+| Need a federated discovery pass before lookup | `search` + `markdown` or `json` | Search can mix general RAE discovery with DPD and GTG entry discovery |
 | Need only canonical DPD article-key discovery | `dpd search` or `search --source dpd` | Restricts the search contract to the DPD index |
 | Debugging unexpected DPD behavior | `markdown` | Easier to inspect visually |
 | Automation pipeline around DPD consultation | `--format json` | Programmatic parsing |
@@ -312,6 +314,9 @@ Returns human-readable markdown for a normative consultation.
 
 ```bash
 dlexa --format json dpd solo
+
+# Definition of a grammatical term (GTG)
+dlexa gtg complemento directo
 ```
 
 Returns structured JSON for programmatic parsing. Use with `jq` for extraction.

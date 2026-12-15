@@ -46,6 +46,7 @@ Se concibe como:
 Las fuentes lingüísticas académicas relevantes para el español están fragmentadas.
 
 - El DPD resuelve dudas normativas específicas.
+- El GTG (Glosario de términos gramaticales) define los conceptos gramaticales que usan las demás fuentes.
 - El buscador general de la RAE mezcla resultados valiosos con ruido institucional.
 - Otras superficies como `espanol-al-dia`, `duda-linguistica` o FAQs publicadas como `noticia` contienen contenido extremadamente útil, pero mal clasificado para un agente automático.
 
@@ -65,7 +66,7 @@ Un LLM sin una herramienta intermedia sufre varios problemas:
 
 ### 4.1. Drivers funcionales
 
-- Permitir consultas directas por módulo (`dpd`, `espanol-al-dia`, `duda-linguistica`, etc.).
+- Permitir consultas directas por módulo (`dpd`, `gtg`, `espanol-al-dia`, `duda-linguistica`, etc.).
 - Permitir un flujo estándar centrado en `search`.
 - Traducir resultados web en siguientes pasos ejecutables por un LLM.
 - Mantener salida en Markdown por defecto y JSON como opción explícita.
@@ -305,6 +306,7 @@ flowchart LR
 La CLI objetivo se organiza así:
 
 - `dlexa dpd <termino>` → acceso explícito al DPD para consultas directas
+- `dlexa gtg <termino>` → acceso explícito a la definición de un término gramatical
 - `dlexa search <consulta>` → gateway semántico
 - `dlexa dpd search <termino-de-busqueda>` → discovery acotado al índice DPD
 - `dlexa espanol-al-dia <slug>`, `dlexa duda-linguistica <slug>`, `dlexa noticia <slug>` → profundización directa en rutas ya identificadas
@@ -325,6 +327,7 @@ Un módulo representa una superficie de contenido o capacidad de consulta con co
 Ejemplos actuales/objetivo:
 
 - `dpd`
+- `gtg`
 - `search`
 - `espanol-al-dia`
 - `duda-linguistica`
@@ -408,7 +411,7 @@ Campos conceptuales esperables por resultado:
 | `module` | Módulo destino inferido desde la URL o clasificación semántica |
 | `id` | Identificador o slug reutilizable en el siguiente comando |
 | `next_command` | Comando literal sugerido para profundizar |
-| `classification` | Tipo semántico del resultado (`faq`, `dpd-entry`, `article`, `noise`, etc.) |
+| `classification` | Tipo semántico del resultado (`faq`, `dpd-entry`, `gtg-entry`, `article`, `noise`, etc.) |
 | `source_hint` | Pista de procedencia si aporta contexto útil sin despilfarro de tokens |
 
 No todos estos campos tienen que exponerse del mismo modo en todos los formatos, pero el sistema debe razonar internamente con una estructura equivalente.
@@ -449,9 +452,9 @@ El gateway de `search` no debe asumir que todos los providers entienden igual un
 Decisión actual:
 
 - el servicio construye un plan de ejecución por provider;
-- `dpd` tiene prioridad semántica en la federación por defecto;
+- `dpd` y `gtg` comparten la prioridad más alta en la federación por defecto; entre ambos decide la cercanía del título con la consulta y, si empatan, el orden de registro;
 - para queries multi-token, `dpd` intenta primero el primer token léxico y luego la query original si la primera variante no produce candidatos útiles;
-- `search` general conserva la query original en este MVP.
+- `gtg` y `search` general conservan la query original en este MVP.
 
 Eso mantiene SRP/OCP: agregar nuevas estrategias por provider no exige reescribir la orquestación central.
 

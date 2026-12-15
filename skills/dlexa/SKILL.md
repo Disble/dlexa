@@ -38,6 +38,7 @@ Do **not** use this skill to present `dlexa` as:
 |---|---|---|
 | A normative doubt about spelling, pronunciation, morphology, syntax, or usage | Yes | This is the intended consultation model |
 | A context-sensitive recommendation that may vary by register, region, or current usage | Yes | DPD guidance is normative but contextual |
+| The definition of a grammatical term (for example, "complemento directo" or "subjuntivo") | Yes | `dlexa gtg <termino>` opens the Glosario de términos gramaticales |
 | A generic dictionary definition for any arbitrary word | No | `dlexa` is not a universal lexical lookup tool |
 | Translation, etymology, or encyclopedic background | No | Use another source |
 
@@ -47,13 +48,14 @@ Primary command forms:
 
 ```text
 dlexa [--no-cache] dpd <query>
+dlexa [--no-cache] gtg <termino>
 dlexa [--no-cache] search [--source <id> ...] <query>
 dlexa [--no-cache] dpd search <query>
 ```
 
 | Flag | Type | Description | Example |
 |------|------|-------------|---------|
-| `--source` | string array | Provider selector for search (`search`, `dpd`) | `dlexa search --source dpd solo` |
+| `--source` | string array | Provider selector for search (`search`, `dpd`, `gtg`) | `dlexa search --source dpd solo` |
 | `--no-cache` | bool | Skip cache read/write (default: false) | `dlexa --no-cache dpd imprimido` |
 | `--doctor` | bool | Run diagnostic checks | `dlexa --doctor` |
 

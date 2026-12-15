@@ -22,11 +22,11 @@ No requests to rae.es during development: fixtures come from files saved by the 
 
 ## Tasks
 
-- [ ] T1 Fixture from the saved page "oración yuxtapuesta" (S3) · inline · with T2
-- [ ] T2 Fetch, parse and normalize GTG entries (S3) · inline
-- [ ] T3 Module, command, help and wiring (S2) · inline
-- [ ] T4 Search provider, ranking and URL-to-command mapping (S1) · inline
-- [ ] T5 README, architecture and both `dlexa-user` skill copies (S1-S3) · inline
+- [x] T1 Fixture from the saved page "oración yuxtapuesta" (S3) · inline · 278c162
+- [x] T2 Fetch, parse and normalize GTG entries (S3) · inline · 278c162
+- [x] T3 Module, command, help and wiring (S2) · inline · f2d0bc5
+- [x] T4 Search provider, ranking and URL-to-command mapping (S1) · inline · 64ffc89
+- [x] T5 README, architecture and both `dlexa-user` skill copies (S1-S3) · inline · closing docs commit
 
 Route: inline for every task. Each one depends on the previous, so there are no parallel units.
 
@@ -36,3 +36,9 @@ Route: inline for every task. Each one depends on the previous, so there are no 
 - **L2 (2026-12-15, user, excerpt):** "otro agente bien tonto se equivocó antes y se puso a hacer peticiones a lo bruto, sin considerar que nos podían bloquear. Pero me metí a una entrada y me descargué la página completa. [...] una vez terminemos esto, podríamos incluir [...] límite de peticiones consecutivas para evitar que nos bloqueen la herramienta por scripts."
 - **L3 (2026-12-15, user, excerpt):** "Ahorita lo importante es hacer lo del GTG. [...] Y ya, pues adelante." Implementation authorized with local commits on this branch and no push.
 - **L4 (evidence):** the site's own script requests `/gtg/srv/keys?q=` and splits each item as `label|key`, the DPD contract. The site's CSS names the field classes `ejemplos`, `sinonimos`, `paradigma`, `relacionados`, `familialex`, `esquema`, `tabla`, `referencias`, and `div.sense[n]` for senses.
+- **L5 (evidence, T1-T2):** RED: undefined GTG symbols, then `¡ **Qué**` spacing. GREEN: focused tests, full suite and lint. DPD output of 21 fixtures (18 rendered, 3 parse errors) is byte-identical to 4c5d21b.
+- **L6 (evidence, T3):** RED: undefined command and module symbols. GREEN: the saved entry renders through the production wiring with a stubbed client.
+- **L7 (evidence, T4):** RED: tie order, ranking, mapping, normalizer, labels, wiring and `--source`. GREEN: full suite and lint. 120 stubbed searches (markdown/json, default/dpd/search, with 403 and 429) match 4c5d21b except for the added `gtg` source and a GTG provider that still answers when the others fail.
+- **L8 (decision, T4):** equal-priority providers used to be ordered by response time. They now keep registration order, so DPD precedes GTG only when both score the same.
+- **L9 (lint):** golangci-lint cannot typecheck with the installed Go 1.27 and still prints "0 issues". Run it with `GOTOOLCHAIN=go1.26.1`, the version pinned in `golangci-lint.mod`.
+- **L10 (pending):** one manual live check, only when the user asks for it, to confirm the assumptions listed under Specs. Next feature: request rate limiting, planned separately.

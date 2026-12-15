@@ -29,6 +29,7 @@ In practice, the flow is explicit:
 
 - `dlexa search <consulta>` when you need discovery before choosing a destination surface
 - `dlexa dpd <termino>` when you already know the DPD entry you want
+- `dlexa gtg <termino>` when you need the definition of a grammatical term (Glosario de términos gramaticales, GTG)
 - `dlexa espanol-al-dia <slug>`, `dlexa duda-linguistica <slug>`, or `dlexa noticia <slug>` when the route is already identified
 
 ## What dlexa is not
@@ -82,7 +83,10 @@ go install github.com/Disble/dlexa/cmd/dlexa@latest
 # direct DPD consultation when you already know the entry
 dlexa dpd tilde
 
-# federated semantic discovery across general RAE search + DPD index
+# definition of a grammatical term (GTG)
+dlexa gtg complemento directo
+
+# federated semantic discovery across general RAE search + DPD index + GTG index
 dlexa search abu dhabi
 
 # DPD-only entry discovery
@@ -134,7 +138,7 @@ go run ./cmd/dlexa -- --no-cache dpd imprimido
 | Flag | Description |
 | --- | --- |
 | `--format` | Output format: `markdown` or `json` |
-| `--source` | Search-only repeatable provider selector (`search`, `dpd`) |
+| `--source` | Search-only repeatable provider selector (`search`, `dpd`, `gtg`) |
 | `--no-cache` | Skip cache reads and writes for the request |
 | `--doctor` | Run environment checks |
 | `--version` | Print binary version |
@@ -145,6 +149,7 @@ Usage:
 dlexa [--format markdown|json] [--no-cache] search [--source <id> ...] <query>
 dlexa [--format markdown|json] [--no-cache] dpd <termino>
 dlexa [--format markdown|json] [--no-cache] dpd search <query>
+dlexa [--format markdown|json] [--no-cache] gtg <termino>
 dlexa [--format markdown|json] [--no-cache] espanol-al-dia <slug>
 dlexa [--format markdown|json] [--no-cache] duda-linguistica <slug>
 dlexa [--format markdown|json] [--no-cache] noticia <slug>
@@ -169,9 +174,9 @@ Common syntax failures stay in the fallback system (`Nivel 1 · Syntax`) instead
 
 Use `dlexa search <query>` when you need semantic discovery before deciding which exact consultation route to run.
 
-- By default it federates the general RAE search surface **and** the DPD `/srv/keys` entry-discovery provider.
+- By default it federates the general RAE search surface **and** the `/srv/keys` entry-discovery providers of the DPD and the GTG.
 - It returns curated candidates plus safe follow-up commands.
-- It can surface executable follow-ups such as `dpd`, `espanol-al-dia`, `duda-linguistica`, and FAQ-compatible `noticia`.
+- It can surface executable follow-ups such as `dpd`, `gtg`, `espanol-al-dia`, `duda-linguistica`, and FAQ-compatible `noticia`.
 - It can also surface related RAE destinations as deferred guidance when a mapped CLI command still does not exist.
 - It focuses on discovering the most useful next consultation route.
 - It can scope discovery to one provider with `--source`.
@@ -179,8 +184,9 @@ Use `dlexa search <query>` when you need semantic discovery before deciding whic
 
 Provider control:
 
-- `dlexa search <query>` → federated default (`search` + `dpd`)
+- `dlexa search <query>` → federated default (`search` + `dpd` + `gtg`)
 - `dlexa search --source dpd <query>` → DPD index only
+- `dlexa search --source gtg <query>` → GTG index only
 - `dlexa search --source search <query>` → general RAE search only
 - `dlexa dpd search <query>` → dedicated DPD-only entry-discovery surface
 
@@ -194,7 +200,7 @@ In practice:
 
 `dlexa search` can return two different kinds of follow-up hints:
 
-- `- ver_contenido:` → the next step opens real content right now (for example, a `dpd`, `espanol-al-dia`, `duda-linguistica`, or FAQ-style `noticia` lookup)
+- `- ver_contenido:` → the next step opens real content right now (for example, a `dpd`, `gtg`, `espanol-al-dia`, `duda-linguistica`, or FAQ-style `noticia` lookup)
 - `- seguir_buscando:` → the next step keeps discovery moving when the result is deferred or not mapped to a direct content command yet
 
 This distinction matters for both humans and agents:
@@ -202,13 +208,13 @@ This distinction matters for both humans and agents:
 - some `next_command` values are ready to execute immediately
 - others are guidance about a future, indirect, or still-unmapped route
 - when output is JSON, inspect each candidate's `deferred` field before follow-up automation
-- today, `dlexa dpd <article-key>`, `dlexa espanol-al-dia <slug>`, `dlexa duda-linguistica <slug>`, and FAQ-compatible `dlexa noticia <slug>` lookups are executable
+- today, `dlexa dpd <article-key>`, `dlexa gtg <termino>`, `dlexa espanol-al-dia <slug>`, `dlexa duda-linguistica <slug>`, and FAQ-compatible `dlexa noticia <slug>` lookups are executable
 
 ### Provider-aware search behavior
 
 Federated `dlexa search` now plans queries per provider instead of sending the exact same compact token bag everywhere.
 
-- DPD is prioritized ahead of general search in the default federated flow
+- DPD and GTG share the same priority, ahead of general search, in the default federated flow; the closeness of each title to the query decides between them
 - for multi-token compact queries such as `coma que explicativa`, the DPD provider first tries the first lexical token (`coma`) and only then retries the full original query if needed
 - general `search` keeps the original query in the current MVP
 
@@ -330,7 +336,7 @@ Key principles encoded in the structure:
 - `cmd/dlexa` stays thin and defines the public Cobra command tree.
 - `internal/app` is the runtime composition root that wires config, doctor, modules, and shared renderers.
 - `internal/modules` defines the CLI-facing module contract and keeps each command surface explicit.
-- `internal/query` owns lookup orchestration for article-style modules such as `dpd`, `espanol-al-dia`, `duda-linguistica`, and `noticia`.
+- `internal/query` owns lookup orchestration for article-style modules such as `dpd`, `gtg`, `espanol-al-dia`, `duda-linguistica`, and `noticia`.
 - `internal/search` owns semantic discovery orchestration for the `search` module.
 - `internal/source` and `internal/search` providers both rely on explicit `fetch -> parse -> normalize` pipelines.
 - `internal/model` holds the shared language for entries, search candidates, help, and fallbacks.
@@ -363,10 +369,10 @@ dlexa/
 ## Runtime Flow
 
 1. `cmd/dlexa` builds the Cobra command tree and delegates execution to `executeRootCommand(...)`.
-2. `executeRootCommand(...)` forwards the chosen public command (`search`, `dpd`, `espanol-al-dia`, `duda-linguistica`, `noticia`, `--doctor`, `--version`) into the `internal/app` runtime boundary.
+2. `executeRootCommand(...)` forwards the chosen public command (`search`, `dpd`, `gtg`, `espanol-al-dia`, `duda-linguistica`, `noticia`, `--doctor`, `--version`) into the `internal/app` runtime boundary.
 3. `internal/app` loads runtime config, applies module-specific defaults, validates format, and resolves the target module from `internal/modules.Registry`.
 4. The target module executes one of two orchestration paths:
-   - lookup modules (`dpd`, `espanol-al-dia`, `duda-linguistica`, `noticia`) delegate to `internal/query`
+   - lookup modules (`dpd`, `gtg`, `espanol-al-dia`, `duda-linguistica`, `noticia`) delegate to `internal/query`
    - discovery (`search`) delegates to `internal/search`
 5. Lookup and search providers both run explicit pipelines:
    - `fetch` obtains upstream content
