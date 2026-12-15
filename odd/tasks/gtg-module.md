@@ -25,15 +25,15 @@ No requests to rae.es during development: fixtures come from files saved by the 
 
 ## Tasks
 
-- [x] T1 Fixture from the saved page "oración yuxtapuesta" (S3) · inline · 278c162
-- [x] T2 Fetch, parse and normalize GTG entries (S3) · inline · 278c162
-- [x] T3 Module, command, help and wiring (S2) · inline · f2d0bc5
-- [x] T4 Search provider, ranking and URL-to-command mapping (S1) · inline · 64ffc89
+- [x] T1 Fixture from the saved page "oración yuxtapuesta" (S3) · inline · d3d61a2
+- [x] T2 Fetch, parse and normalize GTG entries (S3) · inline · d3d61a2
+- [x] T3 Module, command, help and wiring (S2) · inline · 1a7dca4
+- [x] T4 Search provider, ranking and URL-to-command mapping (S1) · inline · c180993
 - [x] T5 README, architecture and both `dlexa-user` skill copies (S1-S3) · inline · closing docs commit
-- [x] T6 Read the original page markup and report missing entries (S2, S3) · inline · fb43ee2
-- [x] T7 Do not cache failed lookups (user request) · inline · 4accf6d
-- [x] T8 Keep source spacing, underline, lists and real links (S3) · inline · d346455
-- [x] T9 List numbered homonyms (S5) · inline · c0a3a64
+- [x] T6 Read the original page markup and report missing entries (S2, S3) · inline · 9e7b1a0
+- [x] T7 Do not cache failed lookups (user request) · inline · 3e8e264
+- [x] T8 Keep source spacing, underline, lists and real links (S3) · inline · 67691c7
+- [x] T9 List numbered homonyms (S5) · inline · 312cc32
 
 Route: inline for every task. Each one depends on the previous, so there are no parallel units.
 
