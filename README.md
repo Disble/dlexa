@@ -186,7 +186,7 @@ Provider control:
 
 - `dlexa search <query>` → federated default (`search` + `dpd` + `gtg`)
 - `dlexa search --source dpd <query>` → DPD index only
-- `dlexa search --source gtg <query>` → GTG index only
+- `dlexa search --source gtg <query>` → GTG index only; numbered homonyms are listed one by one (`tema (1)` → `dlexa gtg tema1`)
 - `dlexa search --source search <query>` → general RAE search only
 - `dlexa dpd search <query>` → dedicated DPD-only entry-discovery surface
 

@@ -181,7 +181,7 @@ func New(cli platform.CLI) *App {
 		modead.New(lookupService, rendererRegistry),
 		moddl.New(lookupService, rendererRegistry),
 		modnoticia.New(lookupService, rendererRegistry),
-		modgtg.New(lookupService, rendererRegistry),
+		modgtg.New(lookupService, searchService, rendererRegistry),
 		modsearch.New(searchService, searchRendererRegistry),
 	)
 

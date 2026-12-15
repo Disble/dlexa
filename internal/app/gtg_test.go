@@ -73,6 +73,36 @@ func TestGTGLookupRendersEntryThroughProductionWiring(t *testing.T) {
 	}
 }
 
+func TestGTGLookupListsHomonymsThroughProductionWiring(t *testing.T) {
+	cli := &fakeCLI{}
+	application := New(cli)
+	requested := []string{}
+	respond := func(body string) doerFunc {
+		return func(req *http.Request) (*http.Response, error) {
+			requested = append(requested, req.URL.String())
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
+		}
+	}
+	gtgPipelineSource(t, application).FetcherForTesting().(*fetch.GTGFetcher).Client = respond(`<div class="bloque-txt" id="resultados"><p>No se ha encontrado el término introducido.</p></div>`)
+	_, registry := requireSearchServiceAndRegistry(t, application)
+	for _, registered := range registry.Providers() {
+		if provider := requireSearchPipelineProvider(t, registered, "search"); provider.Descriptor().Name == commandGTG {
+			provider.FetcherForTesting().(*fetch.DPDSearchFetcher).Client = respond(`["tema|tema3","tema clásico|tema-clásico"]`)
+		}
+	}
+
+	if err := application.ExecuteModule(context.Background(), commandGTG, modules.Request{Query: "tema", Format: "markdown", NoCache: true}); err != nil {
+		t.Fatalf(errExecuteModule, err)
+	}
+	if want := []string{"https://www.rae.es/gtg/tema", "https://www.rae.es/gtg/srv/keys?q=tema"}; !reflect.DeepEqual(requested, want) {
+		t.Errorf("requested = %q, want %q", requested, want)
+	}
+	want := "- acción: Elegí una entrada:\n  - tema (1): `dlexa gtg tema1`\n  - tema (2): `dlexa gtg tema2`\n  - tema (3): `dlexa gtg tema3`"
+	if got := cli.stdout.String(); !strings.Contains(got, want) || strings.Contains(got, "tema-clásico") {
+		t.Errorf("output:\n%s", got)
+	}
+}
+
 func TestFederatedSearchQueriesTheGTGWithDPDPriority(t *testing.T) {
 	cli := &fakeCLI{}
 	application := New(cli)

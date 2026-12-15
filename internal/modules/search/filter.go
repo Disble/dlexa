@@ -128,7 +128,8 @@ func queryAffinityScore(query string, candidate model.SearchCandidate) int {
 		return 0
 	}
 
-	canonicalLabel := firstNonEmpty(candidate.Title, candidate.DisplayText, candidate.ArticleKey, candidate.ID)
+	// DisplayText goes first because the title of a GTG homonym adds its number.
+	canonicalLabel := firstNonEmpty(candidate.DisplayText, candidate.Title, candidate.ArticleKey, candidate.ID)
 	normalizedLabel := normalizeSearchText(canonicalLabel)
 	if normalizedLabel == "" {
 		return 0

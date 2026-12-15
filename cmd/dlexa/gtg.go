@@ -38,7 +38,7 @@ func newGTGCommand(ctx context.Context, runtime runtimeRunner, format *string, n
 			InputHints:   []string{"Recibe el término con sus tildes; los espacios y los guiones son equivalentes.", "Para un término aproximado, `dlexa search --source gtg <consulta>` descubre la entrada."},
 			Examples:     []string{"dlexa gtg adverbio", "dlexa gtg complemento directo", "dlexa gtg función-sintáctica"},
 			AgentNotes:   []string{"El GTG explica terminología gramatical; las dudas de uso se resuelven en `dlexa dpd` o `dlexa search`.", "En los ejemplos, el subrayado (`<u>`) marca la palabra que ilustra el concepto; la negrita, un término definido dentro de la entrada."},
-			NextSteps:    []string{"Si la entrada no aparece, el siguiente paso es `dlexa search <consulta>`."},
+			NextSteps:    []string{"Si el término tiene varias entradas numeradas, la respuesta lista el comando de cada una (`dlexa gtg tema` → `dlexa gtg tema1`…).", "Si la entrada no aparece, el siguiente paso es `dlexa search <consulta>`."},
 		})
 	})
 	cmd.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {

@@ -16,6 +16,9 @@ No requests to rae.es during development: fixtures come from files saved by the 
 - **S3 Extraction.** User: "Y el tercero es extracción de contenido. Y para la extracción de contenido, ya te paso un PDF con la estructura de las entradas".
   - From the PDF: lema with homonym number; difficulty level (★☆☆ básico, ★★☆ intermedio, ★★★ avanzado); Ejs., Sin., Par., Rel., Fam., Esq., Tab., Refs.; main text; numbered senses with their own fields; "Información complementaria"; terms defined inside another entry (bold); redirects ("papel semántico. > función semántica", "par mínimo. V. en fonología").
   - References to GTG entries become `dlexa gtg <término>`; other links keep only their text. Underlined words stay underlined (`<u>`), as the user asked; bold is only for defined terms.
+- **S5 Homonyms.** User: "Acabo de validar que sí que hay tema1 y tema2."; "Que cuando hagas dlexa gtg tema, te salga tema 1, tema 2 y tema 3?"
+  - `dlexa gtg tema` has no plain entry, so it lists `tema (1)`, `tema (2)` and `tema (3)` with their commands. `dlexa search tema` lists them too.
+  - The index returns only `tema|tema3`. The lower numbers are deduced from the highest (assumption accepted by the user, L22).
 - **S4 Constraints.** User: "sigue patrones de diseño, sigue la arquitectura de software planteada, no haga sobreingeniería innecesaria"; "ya no usamos OpenSpec, sino que utilizamos actualmente ODD".
 - **Out of scope:** request rate limiting ("estaría para después"), `#fragment` and `--excerpt` for GTG, the web "rueda de términos", higher search concurrency.
 - **Assumptions not verified against real pages:** entries with several numbered senses, and several headwords on one page.
@@ -30,6 +33,7 @@ No requests to rae.es during development: fixtures come from files saved by the 
 - [x] T6 Read the original page markup and report missing entries (S2, S3) · inline · fb43ee2
 - [x] T7 Do not cache failed lookups (user request) · inline · 4accf6d
 - [x] T8 Keep source spacing, underline, lists and real links (S3) · inline · d346455
+- [x] T9 List numbered homonyms (S5) · inline · branch `feat/gtg-homonyms`
 
 Route: inline for every task. Each one depends on the previous, so there are no parallel units.
 
@@ -56,3 +60,5 @@ Route: inline for every task. Each one depends on the previous, so there are no 
 - **L19 (evidence):** the redirect "papel semántico" and a missing term behave as expected on the real site.
 - **L20 (evidence):** live `dlexa search tema` federates DPD, GTG and general search. Homonyms use the key `tema3`, both in the search index and in the entry URL; plain `tema` has no GTG entry.
 - **L21 (evidence):** `tema3` links to a term defined inside another entry (`función-semántica#tema<sup>3</sup>`). Links with a fragment were dropped; now only links inside the same page are, and the others open the entry that defines the term.
+- **L22 (2026-12-15, user, verbatim):** "Ok, puedo verlo. Es que esto tocaría verlo retroactivamente si es que hay excepciones, pero de momento no tenemos razones para pensar que no funcionaría. Dale."
+- **L23 (evidence, T9):** RED: the normalizer returned one unnumbered candidate and the module had no searcher. GREEN: full suite and lint. 120 stubbed searches match main byte for byte. Live: `dlexa gtg tema` lists the three entries with 2 requests, and `dlexa gtg tema1` opens.

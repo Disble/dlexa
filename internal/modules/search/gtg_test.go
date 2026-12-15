@@ -43,6 +43,17 @@ func TestCurateCandidatesRanksGTGEntriesLikeDPDEntries(t *testing.T) {
 			},
 			want: []string{"dlexa dpd adverbio", "dlexa gtg adverbio", "dlexa espanol-al-dia adverbio"},
 		},
+		{
+			name:  "numbered homonyms match the query as well as the plain term",
+			query: "tema",
+			candidates: []model.SearchCandidate{
+				{DisplayText: "tema", ArticleKey: "tema"},
+				{DisplayText: "tema clásico", URL: "https://www.rae.es/gtg/tema-clásico"},
+				{Title: "tema (1)", DisplayText: "tema", URL: "https://www.rae.es/gtg/tema1"},
+				{Title: "tema (2)", DisplayText: "tema", URL: "https://www.rae.es/gtg/tema2"},
+			},
+			want: []string{"dlexa dpd tema", "dlexa gtg tema1", "dlexa gtg tema2", "dlexa gtg tema-clásico"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

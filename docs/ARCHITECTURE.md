@@ -454,7 +454,8 @@ Decisión actual:
 - el servicio construye un plan de ejecución por provider;
 - `dpd` y `gtg` comparten la prioridad más alta en la federación por defecto; entre ambos decide la cercanía del título con la consulta y, si empatan, el orden de registro;
 - para queries multi-token, `dpd` intenta primero el primer token léxico y luego la query original si la primera variante no produce candidatos útiles;
-- `gtg` y `search` general conservan la query original en este MVP.
+- `gtg` y `search` general conservan la query original en este MVP;
+- el índice del GTG solo devuelve el homónimo con el número más alto (`tema|tema3`); el normalizador deduce los anteriores, y `dlexa gtg tema` los lista cuando no existe la entrada sin número.
 
 Eso mantiene SRP/OCP: agregar nuevas estrategias por provider no exige reescribir la orquestación central.
 

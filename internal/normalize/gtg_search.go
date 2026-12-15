@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
 
 	"github.com/Disble/dlexa/internal/fetch"
 	"github.com/Disble/dlexa/internal/model"
@@ -11,6 +14,8 @@ import (
 )
 
 const gtgEntryBaseURL = "https://www.rae.es/gtg/"
+
+var reHomonymNumber = regexp.MustCompile(`[1-9][0-9]?$`)
 
 // GTGSearchNormalizer converts GTG entry-search records into candidates identified by their entry URL.
 type GTGSearchNormalizer struct{}
@@ -29,7 +34,18 @@ func (n *GTGSearchNormalizer) Normalize(_ context.Context, descriptor model.Sour
 		if display == "" || slug == "" {
 			continue
 		}
-		candidates = append(candidates, model.SearchCandidate{RawLabelHTML: record.RawLabelHTML, DisplayText: display, URL: gtgEntryBaseURL + url.PathEscape(slug)})
+		candidate := model.SearchCandidate{RawLabelHTML: record.RawLabelHTML, DisplayText: display, ID: slug, URL: gtgEntryBaseURL + url.PathEscape(slug)}
+		base, last := splitHomonymSlug(display, slug)
+		if last == 0 {
+			candidates = append(candidates, candidate)
+			continue
+		}
+		for number := 1; number <= last; number++ {
+			homonym := base + strconv.Itoa(number)
+			candidate.Title = fmt.Sprintf("%s (%d)", display, number)
+			candidate.ID, candidate.URL = homonym, gtgEntryBaseURL+url.PathEscape(homonym)
+			candidates = append(candidates, candidate)
+		}
 	}
 
 	if len(records) > 0 && len(candidates) == 0 {
@@ -37,4 +53,16 @@ func (n *GTGSearchNormalizer) Normalize(_ context.Context, descriptor model.Sour
 	}
 
 	return candidates, nil, nil
+}
+
+// splitHomonymSlug separates the homonym number that the slug adds to the label, or returns 0.
+// The index only lists the highest one ("tema|tema3"), so the lower ones are deduced from it.
+func splitHomonymSlug(display, slug string) (string, int) {
+	number := reHomonymNumber.FindString(slug)
+	base := strings.TrimSuffix(slug, number)
+	if number == "" || base != fetch.GTGEntrySlug(display) {
+		return slug, 0
+	}
+	last, _ := strconv.Atoi(number)
+	return base, last
 }

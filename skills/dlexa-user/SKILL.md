@@ -81,6 +81,8 @@ dlexa [--format markdown|json] [--no-cache] dpd search <query>
 
 **Search command rule**: `dlexa search <query>` is the federated semantic gateway by default (`search` + `dpd` + `gtg`). Use `--source dpd`, `--source gtg` or `--source search` to scope providers, or use `dlexa dpd search <query>` when you want the dedicated DPD-only discovery surface.
 
+**GTG homonyms**: the GTG numbers entries that share a name. `dlexa gtg tema` answers "not found" and lists `dlexa gtg tema1`, `tema2` and `tema3`; run the one you need. The RAE index only reports the highest number and dlexa deduces the rest, so a listed entry may occasionally not exist.
+
 ### Format Selection Decision Tree
 
 | Use Case | Choose | Rationale |
