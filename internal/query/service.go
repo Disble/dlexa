@@ -43,7 +43,7 @@ func (s *LookupService) lookupCachedResult(ctx context.Context, cacheKey string,
 	if err != nil {
 		return model.LookupResult{}, false, nil
 	}
-	if !ok {
+	if !ok || !isSettledResult(cached) {
 		return model.LookupResult{}, false, nil
 	}
 
@@ -115,8 +115,22 @@ func appendOutcome(result *model.LookupResult, outcome sourceOutcome) {
 	result.Problems = append(result.Problems, outcome.result.Problems...)
 }
 
+// isSettledResult reports whether a result is worth reusing. A failed lookup may succeed on the
+// next attempt, so only a confirmed missing entry counts as settled among the errors.
+func isSettledResult(result model.LookupResult) bool {
+	for _, problem := range result.Problems {
+		if problem.Severity != model.ProblemSeverityError {
+			continue
+		}
+		if problem.Code != model.ProblemCodeArticleNotFound && problem.Code != model.ProblemCodeDPDNotFound {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *LookupService) cacheResult(ctx context.Context, cacheKey string, request model.LookupRequest, result model.LookupResult) error {
-	if s.cache == nil || request.NoCache {
+	if s.cache == nil || request.NoCache || !isSettledResult(result) {
 		return nil
 	}
 
