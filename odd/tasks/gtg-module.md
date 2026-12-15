@@ -33,7 +33,7 @@ No requests to rae.es during development: fixtures come from files saved by the 
 - [x] T6 Read the original page markup and report missing entries (S2, S3) · inline · fb43ee2
 - [x] T7 Do not cache failed lookups (user request) · inline · 4accf6d
 - [x] T8 Keep source spacing, underline, lists and real links (S3) · inline · d346455
-- [x] T9 List numbered homonyms (S5) · inline · branch `feat/gtg-homonyms`
+- [x] T9 List numbered homonyms (S5) · inline · c0a3a64
 
 Route: inline for every task. Each one depends on the previous, so there are no parallel units.
 
@@ -61,4 +61,4 @@ Route: inline for every task. Each one depends on the previous, so there are no 
 - **L20 (evidence):** live `dlexa search tema` federates DPD, GTG and general search. Homonyms use the key `tema3`, both in the search index and in the entry URL; plain `tema` has no GTG entry.
 - **L21 (evidence):** `tema3` links to a term defined inside another entry (`función-semántica#tema<sup>3</sup>`). Links with a fragment were dropped; now only links inside the same page are, and the others open the entry that defines the term.
 - **L22 (2026-12-15, user, verbatim):** "Ok, puedo verlo. Es que esto tocaría verlo retroactivamente si es que hay excepciones, pero de momento no tenemos razones para pensar que no funcionaría. Dale."
-- **L23 (evidence, T9):** RED: the normalizer returned one unnumbered candidate and the module had no searcher. GREEN: full suite and lint. 120 stubbed searches match main byte for byte. Live: `dlexa gtg tema` lists the three entries with 2 requests, and `dlexa gtg tema1` opens.
+- **L23 (evidence, T9):** RED: the normalizer returned one unnumbered candidate and the module had no searcher. GREEN: full suite and lint. 120 stubbed searches match main except for the `GeneratedAt` timestamps. Live: `dlexa gtg tema` lists the three entries with 2 requests, and `dlexa gtg tema1` opens.
