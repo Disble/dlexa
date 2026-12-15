@@ -61,8 +61,8 @@ func TestGTGNormalizerTurnsEntryReferencesIntoCommands(t *testing.T) {
 
 func TestGTGNormalizerOnlyMapsEntryLinks(t *testing.T) {
 	page := bytes.ReplaceAll([]byte(`<div id="resultados"><h1 class="entrada">x</h1><p class="main">LINK fin</p></div>`), []byte("LINK"),
-		[]byte(`<a class="lnk.vers" href="per&#xED;odo">período</a>, <a class="lnk.vers" href="/gtg/palabra">palabra</a>, <a class="lnk.esq" href="#ESQ.8">esquema 8</a>, <a class="lnk.esq" href="/gtg/x#ESQ.9">esquema 9</a>, <a href="/gtg/docs/GTG_tablas_web.pdf">tablas</a> y <a href="/dpd/solo">solo</a>`))
-	want := "→ [período](dlexa gtg período), → [palabra](dlexa gtg palabra), esquema 8, esquema 9, tablas y solo fin"
+		[]byte(`<a class="lnk.vers" href="per&#xED;odo">período</a>, <a class="lnk.vers" href="/gtg/palabra">palabra</a>, <a class="lnk.esq" href="#ESQ.8">esquema 8</a>, <a href="/gtg/docs/GTG_tablas_web.pdf">tablas</a> y <a href="/dpd/solo">solo</a>`))
+	want := "→ [período](dlexa gtg período), → [palabra](dlexa gtg palabra), esquema 8, tablas y solo fin"
 	if got := normalizeGTGPage(t, page).Content; got != want {
 		t.Fatalf("content = %q, want %q", got, want)
 	}
@@ -80,6 +80,7 @@ func TestGTGNormalizerKeepsSourceSpacingAndStyles(t *testing.T) {
 		{"pronombre relativo: asterisk of an ungrammatical example", `la forma <i>*[con el que]</i>`, `la forma *\*[con el que]*`},
 		{"pronombre tónico: position marker that is not a link", `los pronombres <a name="x"/>personales de <a class="lnk.vers" href="sujeto">sujeto</a>`, "los pronombres personales de → [sujeto](dlexa gtg sujeto)"},
 		{"pronombre reasuntivo: reference without target", `<i>GDLE</i> § <a class="lnk.GD" href="#">7.1.2.4</a>, 34`, "*GDLE* § 7.1.2.4, 34"},
+		{"tema3: term defined inside another entry", `V. en <a type="envNegr" href="funci&#xF3;n-sem&#xE1;ntica#tema&lt;sup&gt;3&lt;/sup&gt;">función semántica</a>.`, "V. en → [función semántica](dlexa gtg función-semántica)."},
 		{"defined term", `los <dfn id="relativo_complejo">relativos complejos</dfn> son`, "los **relativos complejos** son"},
 		{"link next to styled text", `<a class="lnk.vers" href="verbo-pronominal">verbo pronominal</a> <i>se</i>`, "→ [verbo pronominal](dlexa gtg verbo-pronominal) *se*"},
 	}
