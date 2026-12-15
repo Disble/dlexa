@@ -18,7 +18,7 @@ No requests to rae.es during development: fixtures come from files saved by the 
   - References to GTG entries become `dlexa gtg <término>`; other links keep only their text. Underlined words stay underlined (`<u>`), as the user asked; bold is only for defined terms.
 - **S4 Constraints.** User: "sigue patrones de diseño, sigue la arquitectura de software planteada, no haga sobreingeniería innecesaria"; "ya no usamos OpenSpec, sino que utilizamos actualmente ODD".
 - **Out of scope:** request rate limiting ("estaría para después"), `#fragment` and `--excerpt` for GTG, the web "rueda de términos", higher search concurrency.
-- **Assumptions not verified against real pages:** markup of redirects and homonyms, and the response for a missing term.
+- **Assumptions not verified against real pages:** entries with several numbered senses, and several headwords on one page.
 
 ## Tasks
 
@@ -29,7 +29,7 @@ No requests to rae.es during development: fixtures come from files saved by the 
 - [x] T5 README, architecture and both `dlexa-user` skill copies (S1-S3) · inline · closing docs commit
 - [x] T6 Read the original page markup and report missing entries (S2, S3) · inline · fb43ee2
 - [x] T7 Do not cache failed lookups (user request) · inline · 4accf6d
-- [x] T8 Keep source spacing, underline, lists and real links (S3) · inline · commit after 4accf6d
+- [x] T8 Keep source spacing, underline, lists and real links (S3) · inline · d346455
 
 Route: inline for every task. Each one depends on the previous, so there are no parallel units.
 
@@ -54,3 +54,4 @@ Route: inline for every task. Each one depends on the previous, so there are no 
 - **L17 (2026-12-15, user, verbatim):** "hay un error de HTML Markdown en un `se`. En la página original eso está subrayado, mientras que en el Markdown que está sacando dlexa está con negrilla."
 - **L18 (evidence, T8):** 18 live pages, one every 20-30 s, none blocked. Comparing each paragraph with the original HTML found a dropped list, split words ("Tráten se"), false links from position markers and `href="#"`, unescaped asterisks, and underline shown as bold. After the fix the 17 entry pages match, spaces included, and DPD output stays byte-identical to 4c5d21b.
 - **L19 (evidence):** the redirect "papel semántico" and a missing term behave as expected on the real site.
+- **L20 (evidence):** live `dlexa search tema` federates DPD, GTG and general search. Homonyms use the key `tema3`, both in the search index and in the entry URL; plain `tema` has no GTG entry.
