@@ -22,7 +22,7 @@ func NeedsInlineSpace(current, next string) bool {
 	if strings.ContainsRune(" [{«", first) || strings.ContainsRune(")]}.;,:!?»", first) {
 		return false
 	}
-	if strings.ContainsRune(" ([{«¡¿", last) {
+	if strings.ContainsRune(" ([{«", last) {
 		return false
 	}
 	if unicode.IsSpace(last) || unicode.IsSpace(first) {
@@ -129,8 +129,6 @@ func renderInlineMarkdownItem(inline model.Inline) string {
 			return renderStyledInlineMarkdown(inline.Children, "*")
 		}
 		return "*" + text + "*"
-	case model.InlineKindStrong:
-		return "**" + text + "**"
 	case model.InlineKindReference:
 		if text == "" {
 			return ""
@@ -250,8 +248,6 @@ func renderMarkdownInline(inline model.Inline) string {
 			return renderStyledMarkdownInline(inline.Children, "*")
 		}
 		return "*" + text + "*"
-	case model.InlineKindStrong:
-		return "**" + text + "**"
 	case model.InlineKindReference:
 		return "→ [" + text + "](" + inline.Target + ")"
 	case model.InlineKindScaffold:

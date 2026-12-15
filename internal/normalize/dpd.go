@@ -209,6 +209,9 @@ func normalizeParsedBlockTable(block parse.ParsedBlock) (model.Block, bool) {
 }
 
 func normalizeParagraph(paragraph parse.ParsedParagraph) model.Paragraph {
+	if paragraph.SourceSpacing {
+		return model.Paragraph{Markdown: renderutil.RenderSourceInlines(paragraph.Inlines), Inlines: paragraph.Inlines, SourceSpacing: true}
+	}
 	normalizedInlines := normalizeInlines(paragraph.Inlines)
 	text := strings.TrimSpace(normalizeParagraphMarkdown(paragraph.HTML))
 	if len(normalizedInlines) > 0 {
@@ -509,7 +512,7 @@ func renderParagraphBlock(builder *strings.Builder, block model.Block, heading s
 		return false
 	}
 	text := strings.TrimSpace(block.Paragraph.Markdown)
-	if len(block.Paragraph.Inlines) > 0 {
+	if len(block.Paragraph.Inlines) > 0 && !block.Paragraph.SourceSpacing {
 		text = strings.TrimSpace(renderutil.RenderInlineMarkdown(block.Paragraph.Inlines))
 	}
 	if text == "" {

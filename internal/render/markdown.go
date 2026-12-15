@@ -386,6 +386,9 @@ func sectionBlocks(section model.Section) []model.Block {
 }
 
 func (r *MarkdownRenderer) renderMarkdownParagraph(paragraph model.Paragraph) string {
+	if paragraph.SourceSpacing {
+		return paragraph.Markdown
+	}
 	if len(paragraph.Inlines) > 0 {
 		return renderutil.RenderMarkdownInlines(paragraph.Inlines)
 	}

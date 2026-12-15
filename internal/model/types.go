@@ -48,12 +48,8 @@ const (
 	InlineKindCorrection     = "correction"
 	InlineKindReference      = "reference"
 	InlineKindEmphasis       = "emphasis"
-	InlineKindStrong         = "strong"
-
-	// InlineVariantUnderline marks the word an example is about.
-	InlineVariantUnderline = "underline"
-	// InlineVariantDefinedTerm marks a term defined inside another entry.
-	InlineVariantDefinedTerm = "defined_term"
+	InlineKindUnderline      = "underline" // word that illustrates the concept in a GTG example
+	InlineKindStrong         = "strong"    // term defined inside another GTG entry
 
 	// DPD Signs - VALIDATED (real HTML evidence)
 	InlineKindDigitalEdition       = "digital_edition"       // @ sign in <sup>@</sup>
@@ -285,6 +281,9 @@ type TableCell struct {
 type Paragraph struct {
 	Markdown string
 	Inlines  []Inline
+	// SourceSpacing reports that inline texts keep the spaces of the source, so
+	// Markdown is exact and must not be rebuilt by inferring spaces between inlines.
+	SourceSpacing bool `json:",omitempty"`
 }
 
 // Inline is a span of styled or annotated text within a paragraph.

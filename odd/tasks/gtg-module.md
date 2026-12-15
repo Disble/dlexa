@@ -15,7 +15,7 @@ No requests to rae.es during development: fixtures come from files saved by the 
   - A missing entry ends in the shared not-found fallback that suggests `dlexa search`.
 - **S3 Extraction.** User: "Y el tercero es extracción de contenido. Y para la extracción de contenido, ya te paso un PDF con la estructura de las entradas".
   - From the PDF: lema with homonym number; difficulty level (★☆☆ básico, ★★☆ intermedio, ★★★ avanzado); Ejs., Sin., Par., Rel., Fam., Esq., Tab., Refs.; main text; numbered senses with their own fields; "Información complementaria"; terms defined inside another entry (bold); redirects ("papel semántico. > función semántica", "par mínimo. V. en fonología").
-  - References to GTG entries become `dlexa gtg <término>`; other links keep only their text. Underlined example words are rendered in bold.
+  - References to GTG entries become `dlexa gtg <término>`; other links keep only their text. Underlined words stay underlined (`<u>`), as the user asked; bold is only for defined terms.
 - **S4 Constraints.** User: "sigue patrones de diseño, sigue la arquitectura de software planteada, no haga sobreingeniería innecesaria"; "ya no usamos OpenSpec, sino que utilizamos actualmente ODD".
 - **Out of scope:** request rate limiting ("estaría para después"), `#fragment` and `--excerpt` for GTG, the web "rueda de términos", higher search concurrency.
 - **Assumptions not verified against real pages:** markup of redirects and homonyms, and the response for a missing term.
@@ -27,7 +27,9 @@ No requests to rae.es during development: fixtures come from files saved by the 
 - [x] T3 Module, command, help and wiring (S2) · inline · f2d0bc5
 - [x] T4 Search provider, ranking and URL-to-command mapping (S1) · inline · 64ffc89
 - [x] T5 README, architecture and both `dlexa-user` skill copies (S1-S3) · inline · closing docs commit
-- [x] T6 Read the original page markup and report missing entries (S2, S3) · inline · commit after 51efb67
+- [x] T6 Read the original page markup and report missing entries (S2, S3) · inline · fb43ee2
+- [x] T7 Do not cache failed lookups (user request) · inline · 4accf6d
+- [x] T8 Keep source spacing, underline, lists and real links (S3) · inline · commit after 4accf6d
 
 Route: inline for every task. Each one depends on the previous, so there are no parallel units.
 
@@ -48,3 +50,7 @@ Route: inline for every task. Each one depends on the previous, so there are no 
 - **L13 (evidence, T6):** the missing-entry fallback never ran in production, because the lookup service reports source failures inside the result. The module now handles that shape. A results block with an unknown headword is reported as an extraction failure, not as a missing entry.
 - **L14 (evidence):** live checks with "oración yuxtapuesta" pass: `dlexa gtg`, `dlexa search --source gtg`, and the cached repeat. Four requests in total, one of them to save the original HTML.
 - **L15 (finding, out of scope):** the lookup service also caches failed lookups until the TTL expires. Consider it when planning the request limiter.
+- **L16 (2026-12-15, user, verbatim):** "Bueno, resuélvalas de una vez y vamos a probar con estas entradas a ver cómo nos va." (15 entries, from "pronombre demostrativo" to "raíz")
+- **L17 (2026-12-15, user, verbatim):** "hay un error de HTML Markdown en un `se`. En la página original eso está subrayado, mientras que en el Markdown que está sacando dlexa está con negrilla."
+- **L18 (evidence, T8):** 18 live pages, one every 20-30 s, none blocked. Comparing each paragraph with the original HTML found a dropped list, split words ("Tráten se"), false links from position markers and `href="#"`, unescaped asterisks, and underline shown as bold. After the fix the 17 entry pages match, spaces included, and DPD output stays byte-identical to 4c5d21b.
+- **L19 (evidence):** the redirect "papel semántico" and a missing term behave as expected on the real site.

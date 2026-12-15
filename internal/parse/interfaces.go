@@ -105,6 +105,8 @@ type ParsedTableCell struct {
 type ParsedParagraph struct {
 	HTML    string
 	Inlines []model.Inline
+	// SourceSpacing reports that inline texts keep the spaces of the source.
+	SourceSpacing bool
 }
 
 // ParsedCitation carries the citation block in both raw HTML and plain-text forms.

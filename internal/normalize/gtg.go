@@ -59,12 +59,15 @@ func resolveGTGReferences(inlines []model.Inline, pageURL string) {
 
 // gtgSlugFromHref resolves an href against its page, because GTG links entries as "oración-compuesta".
 func gtgSlugFromHref(pageURL, href string) string {
+	if strings.Contains(href, "#") {
+		return "" // Diagrams, tables and empty references point inside a page, not to an entry.
+	}
 	base, err := url.Parse(pageURL)
 	if err != nil {
 		return ""
 	}
 	parsed, err := base.Parse(strings.TrimSpace(href))
-	if err != nil || parsed.Fragment != "" {
+	if err != nil {
 		return ""
 	}
 	slug, ok := strings.CutPrefix(strings.Trim(parsed.Path, "/"), "gtg/")

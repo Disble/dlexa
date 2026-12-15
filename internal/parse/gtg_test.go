@@ -33,7 +33,7 @@ func parseGTG(t *testing.T, body string) []ParsedArticle {
 func sectionText(section ParsedSection) string {
 	texts := make([]string, 0, len(section.Blocks))
 	for _, block := range section.Blocks {
-		texts = append(texts, cleanText(renderInlineChildrenText(block.Paragraph.Inlines)))
+		texts = append(texts, strings.TrimSpace(plainInlineText(block.Paragraph.Inlines)))
 	}
 	return strings.Join(texts, "\n")
 }
@@ -85,18 +85,18 @@ func TestGTGParserExtractsSavedEntry(t *testing.T) {
 	}
 }
 
-func TestGTGParserMarksUnderlineAndDefinedTermsAsStrong(t *testing.T) {
+func TestGTGParserDistinguishesUnderlineFromDefinedTerms(t *testing.T) {
 	page := gtgSyntheticPage(`<h1 class='entrada' stars='1'>función semántica</h1>
 <p class="ejemplos">Ejemplos: <i>El avión volaba <u class="r">bajo</u></i>.</p>
 <p class="main">La función de <dfn id="receptor">receptor</dfn>.</p>`)
 	sections := parseGTG(t, page)[0].Sections
 
 	underlined := sections[1].Blocks[0].Paragraph.Inlines[0].Children[1]
-	if underlined.Kind != model.InlineKindStrong || underlined.Variant != "underline" || underlined.Text != "bajo" {
+	if underlined.Kind != model.InlineKindUnderline || underlined.Text != "bajo" {
 		t.Errorf("underlined = %#v", underlined)
 	}
 	defined := sections[2].Blocks[0].Paragraph.Inlines[1]
-	if defined.Kind != model.InlineKindStrong || defined.Variant != "defined_term" || defined.Text != "receptor" {
+	if defined.Kind != model.InlineKindStrong || defined.Text != "receptor" {
 		t.Errorf("defined term = %#v", defined)
 	}
 }
@@ -133,6 +133,24 @@ func TestGTGParserNestsFieldsUnderNumberedSenses(t *testing.T) {
 		t.Errorf("first sense = %q", got)
 	}
 	assertSectionHeads(t, sections[3].Children, "", "Información complementaria:")
+}
+
+func TestGTGParserKeepsListsAndUnwrappedText(t *testing.T) {
+	sections := parseGTG(t, gtgSyntheticPage(`<h1 class='entrada'>pronombre relativo</h1>
+<p class="main">Los dos paradigmas son los siguientes:</p>
+<ol type="a">
+<li><i>el cual, la cual.</i></li>
+<li><i>el que, la que.</i> </li>
+</ol>
+<p class="main">Todos tienen antecedente.</p>
+<ol><li>uno</li><li>dos</li></ol>
+<ul><li>punto</li></ul>
+<blockquote>Texto sin párrafo.</blockquote>`))[0].Sections
+	assertSectionHeads(t, sections, "")
+	want := "Los dos paradigmas son los siguientes:\na. el cual, la cual.\nb. el que, la que.\nTodos tienen antecedente.\n1. uno\n2. dos\n- punto\nTexto sin párrafo."
+	if got := sectionText(sections[0]); got != want {
+		t.Errorf("text = %q, want %q", got, want)
+	}
 }
 
 func TestGTGParserKeepsRedirectEntriesAndHomonyms(t *testing.T) {
