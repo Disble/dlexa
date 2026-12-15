@@ -4,7 +4,7 @@ package version
 // Build metadata constants injected at compile time.
 const (
 	BinaryName = "dlexa"
-	Version    = "0.1.0-dev"
+	Version    = "0.1.0"
 	Commit     = "dev"
 	BuildDate  = "unknown"
 )
