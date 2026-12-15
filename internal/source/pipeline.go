@@ -51,6 +51,9 @@ func NewEnginePipelineSource(
 	}
 }
 
+// FetcherForTesting exposes the wired fetcher for wiring tests.
+func (s *PipelineSource) FetcherForTesting() fetch.Fetcher { return s.fetcher }
+
 // ArticleEngineParserForTesting exposes the wired article engine parser for wiring tests.
 func (s *PipelineSource) ArticleEngineParserForTesting() parseengine.ArticleParser { return s.engine }
 

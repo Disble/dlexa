@@ -53,6 +53,7 @@ func newRootCommand(ctx context.Context, runtime runtimeRunner) *cobra.Command {
 	root.AddCommand(newEspanolAlDiaCommand(ctx, runtime, &format, &noCache))
 	root.AddCommand(newDudaLinguisticaCommand(ctx, runtime, &format, &noCache))
 	root.AddCommand(newNoticiaCommand(ctx, runtime, &format, &noCache))
+	root.AddCommand(newGTGCommand(ctx, runtime, &format, &noCache))
 	return root
 }
 
@@ -119,11 +120,11 @@ func stringValue(value *string) string {
 func rootHelp(ctx context.Context, runtime runtimeRunner) error {
 	return runtime.RenderHelp(ctx, model.HelpEnvelope{
 		Command:      helpCommandRoot,
-		Summary:      "Elegí la superficie correcta para resolver la duda: `dpd` abre entradas directas, `search` descubre rutas y los comandos por slug abren contenido ya identificado.",
+		Summary:      "Elegí la superficie correcta para resolver la duda: `dpd` abre entradas directas, `gtg` define términos gramaticales, `search` descubre rutas y los comandos por slug abren contenido ya identificado.",
 		Syntax:       syntaxRoot,
-		Capabilities: []string{"Consultar una entrada DPD exacta con `dlexa dpd <termino>`.", "Descubrir qué superficie conviene con `dlexa search <consulta>`.", "Abrir contenido ya identificado con `dlexa espanol-al-dia <slug>`, `dlexa duda-linguistica <slug>` o `dlexa noticia <slug>`."},
+		Capabilities: []string{"Consultar una entrada DPD exacta con `dlexa dpd <termino>`.", "Consultar un término gramatical con `dlexa gtg <termino>`.", "Descubrir qué superficie conviene con `dlexa search <consulta>`.", "Abrir contenido ya identificado con `dlexa espanol-al-dia <slug>`, `dlexa duda-linguistica <slug>` o `dlexa noticia <slug>`."},
 		InputHints:   []string{"Una duda en lenguaje natural suele arrancar mejor en `search`.", "Un término puntual del DPD va directo en `dpd`.", "Un slug público exacto va en su comando específico."},
-		Examples:     []string{"dlexa dpd basto", "dlexa dpd solo", "dlexa search solo o sólo", "dlexa duda-linguistica cuando-se-escriben-con-tilde-los-adverbios-en-mente", "dlexa noticia preguntas-frecuentes-tilde-en-las-mayusculas"},
+		Examples:     []string{"dlexa dpd basto", "dlexa dpd solo", "dlexa gtg complemento directo", "dlexa search solo o sólo", "dlexa duda-linguistica cuando-se-escriben-con-tilde-los-adverbios-en-mente", "dlexa noticia preguntas-frecuentes-tilde-en-las-mayusculas"},
 		AgentNotes:   []string{"Leé esta ayuda como mapa de superficies: primero elegí comando, después copiá la sintaxis mínima del bloque correspondiente.", "Los ejemplos entre backticks son literales copiables.", "`--format json` sirve para automatización estructurada; Markdown prioriza lectura humana y LLM."},
 		NextSteps:    []string{"Si ya conocés la entrada exacta, seguí con `dlexa dpd <termino>`.", "Si partís de una duda en lenguaje natural, seguí con `dlexa search <consulta>`."},
 	})

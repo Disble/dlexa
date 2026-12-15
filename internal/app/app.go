@@ -176,6 +176,8 @@ func defaultSourcesForModule(moduleName string, runtimeConfig config.RuntimeConf
 		return []string{"duda-linguistica"}
 	case "noticia":
 		return []string{"noticia"}
+	case "gtg":
+		return []string{"gtg"}
 	default:
 		if len(runtimeConfig.DefaultLookupSources) > 0 {
 			return append([]string(nil), runtimeConfig.DefaultLookupSources...)

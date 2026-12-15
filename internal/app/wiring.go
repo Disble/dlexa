@@ -14,6 +14,7 @@ import (
 	moddpd "github.com/Disble/dlexa/internal/modules/dpd"
 	moddl "github.com/Disble/dlexa/internal/modules/dudalinguistica"
 	modead "github.com/Disble/dlexa/internal/modules/espanolaldia"
+	modgtg "github.com/Disble/dlexa/internal/modules/gtg"
 	modnoticia "github.com/Disble/dlexa/internal/modules/noticia"
 	modsearch "github.com/Disble/dlexa/internal/modules/search"
 	"github.com/Disble/dlexa/internal/normalize"
@@ -104,6 +105,19 @@ func New(cli platform.CLI) *App {
 		normalize.NewNoticiaNormalizer(),
 	)
 
+	gtgSource := source.NewEnginePipelineSource(
+		model.SourceDescriptor{
+			Name:        "gtg",
+			DisplayName: "Glosario de términos gramaticales",
+			Kind:        sourceKindRemoteHTML,
+			Priority:    5,
+			Cacheable:   true,
+		},
+		fetch.NewGTGFetcher(runtimeConfig.DPD.BaseURL, runtimeConfig.DPD.Timeout, runtimeConfig.DPD.UserAgent),
+		parseengine.NewGTGArticleParser(),
+		normalize.NewGTGNormalizer(),
+	)
+
 	demoSource := source.NewPipelineSource(
 		model.SourceDescriptor{
 			Name:        "demo",
@@ -117,7 +131,7 @@ func New(cli platform.CLI) *App {
 		normalize.NewIdentityNormalizer(),
 	)
 
-	registry := source.NewStaticRegistry(dpdSource, espanolAlDiaSource, dudaLinguisticaSource, noticiaSource, demoSource)
+	registry := source.NewStaticRegistry(dpdSource, espanolAlDiaSource, dudaLinguisticaSource, noticiaSource, gtgSource, demoSource)
 	lookupService := query.NewService(registry, cacheStore)
 	governedSearchClient := func(next fetch.Doer) fetch.Doer {
 		return fetch.NewGovernedDoer(next, fetch.GovernanceConfig{
@@ -159,6 +173,7 @@ func New(cli platform.CLI) *App {
 		modead.New(lookupService, rendererRegistry),
 		moddl.New(lookupService, rendererRegistry),
 		modnoticia.New(lookupService, rendererRegistry),
+		modgtg.New(lookupService, rendererRegistry),
 		modsearch.New(searchService, searchRendererRegistry),
 	)
 
