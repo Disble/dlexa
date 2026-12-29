@@ -1,0 +1,59 @@
+name: Release binaries
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+
+      # Asset names carry no version so releases/latest/download/<asset> stays a stable URL.
+      - name: Build archives
+        shell: bash
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+            export GOOS="${target%/*}" GOARCH="${target#*/}"
+            name="dlexa_${GOOS}_${GOARCH}"
+            binary=dlexa
+            if [ "$GOOS" = windows ]; then binary=dlexa.exe; fi
+
+            mkdir "dist/$name"
+            go build -trimpath -o "dist/$name/$binary" ./cmd/dlexa
+            cp LICENSE "dist/$name/"
+
+            # The licenses of the code linked into the binary must ship with it.
+            {
+              printf '=== Go standard library ===\n\n'
+              cat "$(go env GOROOT)/LICENSE"
+              go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}|{{.Dir}}{{end}}{{end}}' ./cmd/dlexa | sort -u |
+                while IFS='|' read -r module dir; do
+                  printf '\n=== %s ===\n\n' "$module"
+                  cat "$dir"/LICENSE*
+                done
+            } > "dist/$name/THIRD_PARTY_LICENSES"
+
+            if [ "$GOOS" = windows ]; then
+              (cd "dist/$name" && zip -q "../$name.zip" ./*)
+            else
+              tar -czf "dist/$name.tar.gz" -C "dist/$name" .
+            fi
+          done
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/*.tar.gz dist/*.zip --clobber

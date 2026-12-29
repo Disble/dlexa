@@ -46,13 +46,36 @@ If the task is outside that normative scope, use a more appropriate source inste
 
 ## Prerequisites
 
+None for the prebuilt binaries. To build from source or use `go install`:
+
 - Go `1.22+`
-- `git`
+- `git` (source builds)
 - Optional (contributors): `pre-commit` `4.x`
 
 ## Installation
 
-### Build from source (recommended)
+### Download a binary (recommended)
+
+Each release from `v0.1.1` onwards ships prebuilt binaries on the [releases page](https://github.com/Disble/dlexa/releases/latest). Go is not required.
+
+| System | Asset |
+| --- | --- |
+| Linux x86-64 | `dlexa_linux_amd64.tar.gz` |
+| Linux ARM64 | `dlexa_linux_arm64.tar.gz` |
+| macOS Intel | `dlexa_darwin_amd64.tar.gz` |
+| macOS Apple silicon | `dlexa_darwin_arm64.tar.gz` |
+| Windows x86-64 | `dlexa_windows_amd64.zip` |
+
+Asset names do not change between releases, so scripts can always fetch the latest one:
+
+```bash
+curl -fsSL https://github.com/Disble/dlexa/releases/latest/download/dlexa_linux_amd64.tar.gz | tar -xz ./dlexa
+./dlexa --version
+```
+
+If another project depends on `dlexa`, pin a version instead by replacing `latest/download` with `download/<tag>`, for example `download/v0.1.1`.
+
+### Build from source
 
 ```bash
 git clone https://github.com/Disble/dlexa.git
