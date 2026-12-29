@@ -427,3 +427,9 @@ Planning and implementation are tracked in [openspec/changes](openspec/changes).
 ## Contributing
 
 Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) for setup and workflow.
+
+## License
+
+Copyright 2026 Disble. Licensed under the [Apache License 2.0](LICENSE).
+
+The license covers the `dlexa` code only. Texts from the Real Academia Española (RAE) and ASALE, including the page samples under `testdata` directories and the content `dlexa` retrieves, belong to their respective owners.
